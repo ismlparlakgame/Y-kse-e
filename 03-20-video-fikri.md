@@ -2,7 +2,9 @@
 
 Sıralama bilinçli: Türk mitolojisiyle başlayıp kanal kimliğini oturtuyoruz, sonra araya dünya mitolojisinden büyük isimler koyuyoruz (arama hacmi yüksek, yeni izleyici getirir).
 
-**İşaretler:** 🇹🇷 Türk izleyicide güçlü · 🌍 3 dilde de güçlü · 🇩🇪 Almanca kitlede ekstra güçlü
+İngilizce ve Almanca başlıklar şimdilik sadece plan içindir. Bu videolar ileride EN ve DE kanallarında aynı animasyonla, yeni seslendirmeyle yayınlanacak.
+
+**İşaretler:** 🇹🇷 Türk izleyicide güçlü · 🌍 3 kanalda da güçlü · 🇩🇪 Almanca kanalda ekstra güçlü
 
 | # | Türkçe başlık | English | Deutsch | Kanca (ilk 15 saniye) | |
 |---|---|---|---|---|---|
@@ -46,6 +48,6 @@ Sıralama bilinçli: Türk mitolojisiyle başlayıp kanal kimliğini oturtuyoruz
 
 ## Notlar
 - **Yeniden kullanılan karakterler:** Ülgen, Erlik ve Umay birden fazla videoda geçiyor. Karakter sayfalarını bir kez üretip saklayın, sonraki videolar çok daha hızlı çıkar.
-- **Dil açılımı için en iyi adaylar:** 3, 4, 6, 7, 11, 12, 15, 19. Bunlar İngilizce ve Almanca ses parçası eklenince ilk denenecek videolar olabilir.
+- **EN ve DE kanallarını açarken ilk yüklenecek adaylar:** 3, 4, 6, 7, 11, 12, 15, 19. Yine de seçimi Türkçe kanaldaki gerçek izlenme verisine göre yapın.
 - **Hassasiyet:** Dinî figürler (Azrail gibi) efsanevi anlatı içinde, saygılı bir dille ve "halk anlatısına göre" vurgusuyla işlenmeli.
 - **Kaynak gösterin:** Her açıklamaya efsanenin kaynağını yazın (Dede Korkut Kitabı, Oğuz Kağan Destanı, Gılgamış Destanı vb.). Güven verir ve YouTube'un özgün içerik değerlendirmesinde artı puandır.

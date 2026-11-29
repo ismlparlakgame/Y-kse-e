@@ -1,6 +1,6 @@
 # Ulu Efsaneler — YouTube Kanal Planı
 
-Animasyonlu mitoloji ve tarih kanalı. Önce Türkçe başlıyor, sonra aynı videolara İngilizce ve Almanca ses eklenecek.
+Animasyonlu mitoloji ve tarih kanalı. **Her dil ayrı bir kanal:** önce Türkçe kanal açılıyor, sonra aynı görüntüler yeni seslendirmeyle İngilizce ve Almanca kanallarda kullanılacak.
 
 | Dosya | İçerik |
 |---|---|

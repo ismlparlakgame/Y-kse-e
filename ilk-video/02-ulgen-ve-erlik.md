@@ -368,7 +368,8 @@ Eski Türklere göre evren böyle oluştu: yukarıda gök, ortada yeryüzü, aş
 - [ ] Bitiş ekranı ve kart eklendi
 - [ ] Yayın saati: cuma 19:00
 
-**Sonra (çok dil aşaması için saklayın)**
+**İngilizce ve Almanca kanallar için saklayın**
 - [ ] Kurgu projesi saklandı, anlatım ayrı bir ses kanalında duruyor
-- [ ] Anlatımsız (sadece müzik + ses efekti) bir ses dosyası ayrıca dışa aktarıldı. İngilizce ve Almanca anlatım bunun üzerine eklenip YouTube'a ek ses parçası olarak yüklenecek
-- [ ] Ekranda Türkçe yazı olan sahneler not edildi (başlık kartı vb.). Bunlar her dil için ayrı render alınacak
+- [ ] Anlatımsız (sadece müzik + ses efekti) bir ses dosyası ve yazısız bir video dosyası ayrıca dışa aktarıldı. EN ve DE kanallarda yeni anlatım bunların üzerine eklenip ayrı video olarak yayınlanacak
+- [ ] Ekranda Türkçe yazı olan sahneler not edildi (başlık kartı vb.). Bunlar her kanal için o dilde yeniden yazılacak
+- [ ] Thumbnail'in yazısız hâli saklandı
