@@ -49,7 +49,6 @@ high-end stylized 3D animated feature film look, expressive cartoon characters w
 
 ## D. Storyboard ve istemler
 
-`high-end stylized 3D animated feature film look, expressive cartoon characters with appealing exaggerated proportions and large expressive eyes, detailed textures (fabric, fur, felt, metal), subsurface skin shading, rich cinematic lighting with volumetric light and atmosphere, shallow depth of field, Central Asian steppe world with Turkic ornaments and kilim patterns, warm gold and deep teal color palette, 16:9 widescreen, no text, no watermark` yerine stil bloğunu yapıştırın, karakter varsa karakter sayfasını referans yükleyin. Süreler yaklaşıktır.
 
 ### KANCA (0:00-0:20)
 
