@@ -4,7 +4,7 @@
 **Animasyonlu mitoloji, efsane ve tarih hikâyeleri.**
 Türk mitolojisiyle başlıyoruz (Türk izleyicinin ilgisi yüksek, rakip az). Sonra dünya mitolojilerine geçiyoruz (Yunan, İskandinav, Mısır, Mezopotamya). Bu karışım ileride açılacak İngilizce ve Almanca kanallarda da işe yarar. Türk mitolojisi oralarda "yeni ve farklı" olduğu için ayrıca avantajlı.
 
-- **Format:** 5-6 dakikalık, anlatıcılı 2D çizgi film
+- **Format:** 5-6 dakikalık, anlatıcılı, sinema kalitesinde stilize 3D çizgi film (animasyon filmi görünümü)
 - **Hedef kitle:** 13-40 yaş, meraklı genç ve yetişkinler (çocuk kanalı DEĞİL; "made for kids" işaretlenmeyecek)
 - **Yayın sıklığı:** başlangıçta haftada 1 video (örneğin her cuma 19:00)
 
@@ -39,15 +39,27 @@ Kanalın yüzü. Her videonun başında ve sonunda görünür, hikâyenin içind
 
 ### ULU karakter sayfası istemi (ChatGPT görsel)
 ```
-Character sheet of "Ulu", a small wise old eagle-owl storyteller. Dark brown feathers with golden tips, large glowing amber eyes, fluffy ear tufts, a necklace of turquoise beads with a small carved wolf-head pendant. Warm, kind, slightly mysterious expression. Show: front view, side view, back view, 3/4 view, and 6 facial expressions (calm, smiling, surprised, thinking, serious, winking). Also show him holding a small old leather book. 2D hand-painted cartoon style, clean bold outlines, flat colors with soft cel shading, plain light background, consistent proportions, no text.
+Character sheet of "Ulu", a small wise old eagle-owl storyteller. Dark brown feathers with golden tips, large glowing amber eyes, fluffy ear tufts, a necklace of turquoise beads with a small carved wolf-head pendant. Warm, kind, slightly mysterious expression. Show: front view, side view, back view, 3/4 view, and 6 facial expressions (calm, smiling, surprised, thinking, serious, winking). Also show him holding a small old leather book. stylized 3D animated feature film style, soft fur and feather detail, expressive cartoon proportions, warm cinematic lighting, plain light grey background, consistent proportions, no text.
 ```
 
 ## Görsel stil (her istemde aynen kullanılacak)
 
+**Karar:** Sinema kalitesinde **stilize 3D çizgi film** görünümü. Büyük animasyon filmlerindeki gibi sevimli abartılı oranlar, ifadeli yüzler, yumuşak sinematik ışık. Belirli bir stüdyonun ya da filmin adı istemlere yazılmaz; tarz tarif edilir.
+
+**Neden 2D değil:** Bugünkü yapay zekâ video araçları (Kling, Veo, Sora, Runway) en akıcı ve tutarlı karakter hareketini stilize 3D'de veriyor. Yürüme, koşma, yüz ifadesi, saç ve kumaş hareketi 2D'ye göre çok daha az bozuluyor.
+
+**Hareket hedefi ("çizgi film gibi"):**
+- Karakterler **oynasın**: kaş çatma, gülümseme, omuz düşürme, baş çevirme gibi duygusal mimikler her sahnede olsun.
+- Hareket istemlerine **duyguyu** yazın: sadece "walks" değil, "walks slowly with heavy shoulders, sad eyes looking down".
+- Abartı serbest: şaşırınca zıplama, korkunca geri çekilme. Çizgi filmi canlı yapan bu.
+- Kamera sinematik olsun: takip çekimi, alttan açı, yavaş yakınlaşma, odak değişimi.
+- Video istemlerinin sonuna şunu ekleyin: `smooth animated film motion, expressive character acting, consistent character design, 24fps`
+
+
 Aşağıdaki blok tüm görsel istemlerin başına yapıştırılır. Buna **[STİL]** diyoruz.
 
 ```
-[STİL] = 2D hand-painted cartoon animation style, clean bold outlines, rich flat colors with soft cel shading, painterly textured backgrounds inspired by Central Asian steppe art and Turkic ornaments, cinematic lighting, warm gold and deep teal color palette, expressive characters, highly detailed, 16:9 widescreen, no text, no watermark
+[STİL] = high-end stylized 3D animated feature film look, expressive cartoon characters with appealing exaggerated proportions and large expressive eyes, detailed textures (fabric, fur, felt, metal), subsurface skin shading, rich cinematic lighting with volumetric light and atmosphere, shallow depth of field, Central Asian steppe world with Turkic ornaments and kilim patterns, warm gold and deep teal color palette, 16:9 widescreen, no text, no watermark
 ```
 
 **Renk kimliği:**
@@ -61,7 +73,7 @@ Aşağıdaki blok tüm görsel istemlerin başına yapıştırılır. Buna **[ST
 
 **Profil fotoğrafı:** Ulu'nun yüzü, yakın plan, koyu turkuaz arka plan, amber gözler parlıyor.
 ```
-Close-up portrait icon of a wise old eagle-owl with glowing amber eyes, dark brown feathers with golden tips, turquoise bead necklace with wolf pendant, centered, deep teal background with subtle golden Turkic ornament circle, 2D cartoon style, bold outlines, simple and readable at small size, no text
+Close-up portrait icon of a wise old eagle-owl with glowing amber eyes, dark brown feathers with golden tips, turquoise bead necklace with wolf pendant, centered, deep teal background with subtle golden Turkic ornament circle, stylized 3D animated film style, simple and readable at small size, no text
 ```
 
 **Banner (2560×1440, önemli alan ortadaki 1546×423):** Gece bozkır, ortada kamp ateşi ve dalda Ulu. Solda altın ışıklı Ülgen silueti, sağda kızıl gözlü Erlik silueti. Gökte yıldızlar. Kanal adı ve "Her Cuma Yeni Efsane" yazısı sonradan eklenir.
