@@ -18,7 +18,9 @@ import numpy as np
 import demo
 from hakem.tespit import TopTespit
 from hakem.yorunge import temas_adaylari, temas_hesapla
-from test_simulasyon import atis_uret, bakan_kamera, kamera_ornekle, simule_et
+from test_simulasyon import (atis_uret, bakan_kamera, kamera_adaylari, kamera_ornekle,
+                             oyuncular_uret, simule_et)
+from hakem.takip import YariTakip
 from hakem.ucgenleme import eslestir_ve_ucgenle
 
 SURE = 10.0
@@ -92,7 +94,33 @@ def main():
         print(f"  {ad}  {w}x{h}  hedef {fps} fps -> islenen {olculen:5.1f} fps  "
               f"(kare basina {ms:.1f} ms)  {durum}")
 
+    # Top takibi (iki kamera uyumu + 3B takip), oyuncularin kafa/el/ayaklari varken
+    rng = np.random.default_rng(5)
+    gA = bakan_kamera((4.5, -5, 4.5), (4.5, 3.5, 0))
+    gB = bakan_kamera((-3, 11, 4), (4.5, 4, 0))
+    takip_sure, kare_sayisi = 0.0, 0
+    for _ in range(6):
+        p0, v0, s_ = atis_uret(rng)
+        ts, ps, _ = simule_et(p0, v0, s_)
+        nes = oyuncular_uret(rng)
+        kA = kamera_adaylari(gA, ts, ps, nes, rng, 0.0, 0.0, 1.0, 0.1)
+        kB = kamera_adaylari(gB, ts, ps, nes, rng, 0.012, 0.0, 1.0, 0.1)
+        yt = YariTakip(gA, gB, {})
+        yt.ofset_ayarla(0.0, True)
+        for t, a in kB:
+            yt.kare_ekle(1, t, np.column_stack([a[:, :3], 0.5 + 0.5 * np.clip((a[:, 3] - 0.55) / 0.45, 0, 1)]))
+        for t, a in kA:
+            yt.kare_ekle(0, t, np.column_stack([a[:, :3], 0.5 + 0.5 * np.clip((a[:, 3] - 0.55) / 0.45, 0, 1)]))
+        bas = time.perf_counter()
+        kare_sayisi += yt.isle()
+        takip_sure += time.perf_counter() - bas
+    takip_ms = 1000 * takip_sure / max(1, kare_sayisi)
+    yari_sayisi = len(ayar["yarilar"])
+    print(f"\nTop takibi (iki kamera uyumu + 3B takip): kare basina {takip_ms:.1f} ms, "
+          f"{yari_sayisi} yari icin")
+
     yuk = sum(sonuc[ad][1] * veriler[ad][3] for ad in kameralar) / 1000.0
+    yuk += takip_ms * 30 * yari_sayisi / 1000.0
     cekirdek = os.cpu_count() or 1
     print(f"\nToplam yuk: yaklasik {yuk:.1f} cekirdek dolu ({cekirdek} cekirdekten, %{100*yuk/cekirdek:.0f})")
 

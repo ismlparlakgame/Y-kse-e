@@ -1,5 +1,6 @@
 """Sonuclarin Unity'ye gonderilmesi ve tekrar videolarinin kaydedilmesi."""
 import json
+import logging
 import os
 import socket
 
@@ -7,6 +8,8 @@ import cv2
 import numpy as np
 
 from .saha import TOP_YARICAP
+
+log = logging.getLogger("hakem")
 
 
 class UnityGonderici:
@@ -20,7 +23,7 @@ class UnityGonderici:
         try:
             self.sok.sendto(json.dumps(veri, ensure_ascii=False).encode("utf-8"), self.hedef)
         except OSError as e:
-            print(f"[Unity] gonderilemedi: {e}")
+            log.warning(f"[Unity] gonderilemedi: {e}")
 
 
 RENK = {"IN": (60, 200, 60), "OUT": (60, 60, 230), "KARARSIZ": (0, 200, 255)}

@@ -186,3 +186,27 @@ Simülasyondan öğrenilenler:
 - Top çizgi dışına sekince kadrajdan çıkabiliyor. Bu durumda sadece iniş yolu uzatılıyor.
 - Sonuç (30 fps, 1080p): temas noktası hatası medyan ~2,6 cm, %90'ı 6 cm altında.
   Karar verilen atışlarda yanlış karar yok, çizgiye çok yakın atışlarda "KARARSIZ".
+
+---
+
+## 12. İlerleme: güvenilirlik iyileştirmeleri (3 Aralık 2026)
+
+Yapılanlar (`voleybol-hakem/python/`, ayrıntılar `OKUBENI.md` 3.5–3.9 ve 4. bölümde):
+- **Sahte sekme reddi:** Her sekme fizikle kontrol ediliyor (yörüngeler yerde buluşuyor mu,
+  sekme katsayısı makul mü, yatay yön/hız değişti mi, iniş hızı, saha yakınlığı). Yere
+  değmeyen oyuncu temasları "oyuncu temasi, karar verilmedi" olarak günlüğe yazılıyor;
+  ölçüm yetersizse KARARSIZ. Simülasyonda oyuncu temaslarında yanlış IN/OUT: %26 → %0.
+- **Sağlam takip:** Tespit her karede birden çok aday veriyor; iki kamera arasında geometri
+  (yeniden projeksiyon + top boyutu) ile eşleştirme, yerçekimli 3B Kalman takip (kısa
+  kayıplarda tahminle devam). İsteğe bağlı sarı-mavi voleybol rengi (`"renk_filtresi": "voleybol"`).
+  Kafa/el/ayakkabı gibi top benzeri nesneler varken eski sürüm topu hiç bulamıyordu,
+  yeni sürüm 100 atışın 80'inde buluyor, yanlış karar yok.
+- **Dayanıklılık:** Kamera donarsa/koparsa uyarı + otomatik yeniden bağlanma, diğer yarı
+  çalışmaya devam ediyor; iş parçacıklarındaki hatalar programı durdurmuyor;
+  `kayit/hakem.log` dönen günlük dosyası.
+- Demo'ya sanal oyuncular eklendi (`demo.bat --oyuncu 0` ile kapatılabilir), test 3 bölüm oldu.
+- İşlemci yükü (4 kamera): %35 → %42.
+
+Kalan sınırlamalar: yere çok yakın (20–30 cm) oyuncu temasları yerden sekmeden
+ayrılamıyor (KARARSIZ veriliyor); oyuncu topa çok yakınken gerçek sekme ara sıra
+"oyuncu temasi" sayılabiliyor (karar verilmiyor, yanlış karar değil).

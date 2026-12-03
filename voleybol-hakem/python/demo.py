@@ -5,7 +5,12 @@ dip cizgi arkasi + file kosesi) cekilmis gibi video dosyasina yazar, sonra ana
 programi bu videolarla calistirir. Ekranda topun takibini, konsolda IN/OUT
 kararlarini, 'demo/kayit' klasorunde tekrar videolarini gorursunuz.
 
-Kullanim:  python demo.py   (veya demo.bat)
+Sahada hareket eden sanal oyuncular da vardir (govde, kafa, eller, ayaklar):
+sistem bunlara ragmen topu bulmalidir. Ekranda ince gri daireler tum adaylari,
+kalin sari daire topu gosterir.
+
+Kullanim:  python demo.py              (veya demo.bat)
+           python demo.py --oyuncu 0   (oyuncusuz)
 """
 import argparse
 import json
@@ -66,12 +71,65 @@ def top_ciz(img, kam, p):
                     0, 360, (160, 70, 20), -1, cv2.LINE_AA)
 
 
+TEN = (120, 160, 215)        # BGR
+FORMA = (50, 50, 170)
+AYAKKABI = (235, 235, 235)
+
+
+def oyuncular_uret(rng, n):
+    """Sahada gezinen, ziplayan, kollarini sallayan sanal oyuncular.
+
+    Donus: fonksiyon(t) -> [(X, yaricap_m, renk, dikey_uzama)]"""
+    oyuncular = []
+    for _ in range(n):
+        merkez = np.array([rng.uniform(1.5, 7.5), rng.uniform(1.5, 7.5)])
+        genlik = rng.uniform(0.5, 2.0, 2)
+        frekans = rng.uniform(0.08, 0.25, 2)
+        faz = rng.uniform(0, 2 * np.pi, 2)
+        zipla = (rng.uniform(3, 7), rng.uniform(0, 3))          # her kac sn'de bir, ilk an
+        eller = [(rng.normal(0, 1, 3), rng.uniform(0.8, 2.0), rng.uniform(0, 6)) for _ in range(2)]
+        oyuncular.append((merkez, genlik, frekans, faz, zipla, eller))
+
+    def nesneler(t):
+        sonuc = []
+        for merkez, genlik, frekans, faz, (aralik, ilk), eller in oyuncular:
+            b = merkez + genlik * np.sin(2 * np.pi * frekans * t + faz)
+            tz = (t - ilk) % aralik
+            dz = max(0.0, 3.0 * tz - 0.5 * 9.81 * tz * tz) if t > ilk else 0.0
+            kafa = np.array([b[0], b[1], 1.75 + dz])
+            sonuc.append((kafa - [0, 0, 0.55], 0.24, FORMA, 1.6))           # govde
+            sonuc.append((kafa, 0.10, TEN, 1.15))                          # kafa
+            for k, (yon, f, fz) in enumerate(eller):
+                yon = yon / np.linalg.norm(yon)
+                el = kafa + [0.32 if k else -0.32, 0, -0.45] + 0.3 * np.sin(2 * np.pi * f * t + fz) * yon
+                sonuc.append((el, 0.05, TEN, 1.0))
+            adim = 2 * np.pi * 1.5 * t
+            for k in (0, 1):
+                kaldir = 0.12 * max(0.0, np.sin(adim + k * np.pi))
+                sonuc.append((np.array([b[0] + (0.15 if k else -0.15), b[1], 0.06 + kaldir + dz]),
+                              0.07, AYAKKABI, 0.6))
+        return sonuc
+    return nesneler
+
+
+def nesne_ciz(img, kam, X, yaricap, renk, uzama):
+    Xc = kam.R @ np.asarray(X).reshape(3, 1) + kam.tvec
+    if Xc[2, 0] <= 0.2:
+        return
+    u, v = kam.projeksiyon(X)[0]
+    r = kam.K[0, 0] * yaricap / Xc[2, 0]
+    if -3 * r < u < img.shape[1] + 3 * r and -3 * r < v < img.shape[0] + 3 * r:
+        cv2.ellipse(img, (int(round(u)), int(round(v))), (max(2, int(r)), max(2, int(r * uzama))),
+                    0, 0, 360, renk, -1, cv2.LINE_AA)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--atis", type=int, default=8)
     ap.add_argument("--tohum", type=int, default=7)
     ap.add_argument("--sadece-uret", action="store_true")
     ap.add_argument("--ekransiz", action="store_true")
+    ap.add_argument("--oyuncu", type=int, default=3, help="sahadaki sanal oyuncu sayisi (0 = yok)")
     a = ap.parse_args()
     rng = np.random.default_rng(a.tohum)
     os.makedirs(os.path.join(KLASOR, "kalibrasyon"), exist_ok=True)
@@ -96,6 +154,7 @@ def main():
         olaylar.append({"zaman": t_bas + temas[0], "xy": temas[1].round(4).tolist(), **gercek})
         t_bas += ts[-1] + 1.0
     sure = t_bas + 0.5
+    oyuncular = oyuncular_uret(np.random.default_rng(a.tohum + 100), a.oyuncu) if a.oyuncu else None
 
     yollar = {}
     for ad, kam in kameralar.items():
@@ -108,10 +167,17 @@ def main():
             if t > sure:
                 break
             img = zemin.copy()
+            cizilecek = []        # (uzaklik, cizim) - uzaktakiler once cizilir
             for t0, ts, ps in parcalar:
                 if t0 <= t <= t0 + ts[-1]:
                     p = np.array([np.interp(t - t0, ts, ps[:, i]) for i in range(3)])
-                    top_ciz(img, kam, p)
+                    cizilecek.append((np.linalg.norm(p - kam.konum), lambda p=p: top_ciz(img, kam, p)))
+            if oyuncular is not None:
+                for X, r, renk, uzama in oyuncular(t):
+                    cizilecek.append((np.linalg.norm(X - kam.konum),
+                                      lambda X=X, r=r, renk=renk, u=uzama: nesne_ciz(img, kam, X, r, renk, u)))
+            for _, ciz in sorted(cizilecek, key=lambda c: -c[0]):
+                ciz()
             img = cv2.add(img, rng.integers(0, 6, img.shape, dtype=np.uint8))   # sensor gurultusu
             vw.write(img)
             n += 1

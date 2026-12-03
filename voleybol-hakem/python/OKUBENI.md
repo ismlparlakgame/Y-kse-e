@@ -26,7 +26,14 @@ Python bilmenize gerek yok: her şey çift tıklanan `.bat` dosyalarıyla çalı
   Ekranda topun takibini, konsolda kararları görürsünüz. Konsolun başında
   **gerçek** temas noktaları da yazar, karşılaştırabilirsiniz.
   Tekrar videoları `demo\kayit` klasörüne kaydedilir.
-- **`test.bat`**: 300 atışlık doğruluk testi (ekran açmaz, 1–2 dk sürer).
+  Sahada 3 sanal oyuncu da gezinir (gövde, kafa, eller, beyaz ayakkabılar);
+  bunlar topu şaşırtmak içindir. Oyuncusuz denemek için `demo.bat --oyuncu 0`.
+- **`test.bat`**: Doğruluk testi (ekran açmaz, ~3 dk sürer). Üç bölümü var:
+  1. 300 atış yere düşer: temas noktası hatası ve kararlar.
+  2. 200 atışın çoğunda top yere değmeden oyuncuya çarpar (0,2–1 m yükseklikte):
+     sistem bunları "yerden sekme" sanıyor mu?
+  3. 100 atış, sahada oyuncu kafası / eli / ayakkabısı gibi top benzeri
+     nesnelerle: top yine doğru bulunuyor mu?
 - **`hiz_testi.bat`**: Bu bilgisayar 4 kamerayı aynı anda işleyebilir mi? Kamera
   gerekmez, `ayarlar.json`'daki çözünürlüklerle 10 saniye test eder; her kameranın
   işlenen fps'ini, işlemcinin ne kadar dolduğunu ve gerekirse önerileri yazar.
@@ -91,8 +98,25 @@ tıklamanız gereken noktanın adı yazar:
 
 File yüksekliği `ayarlar.json` içinde `file_yuksekligi_m` (erkek 2,43 / kadın 2,24).
 
-### 3.5 Çalıştırma
-**`baslat.bat`**. Ekranda dört kamera görünür, bulunan top sarı daire ile
+### 3.5 Top rengi (isteğe bağlı)
+Varsayılan olarak renge bakılmaz (`"renk_filtresi": null`). Sarı-mavi bir
+voleybol topu (Mikasa V200W gibi) kullanıyorsanız `tespit` bölümünde:
+
+```
+"renk_filtresi": "voleybol",
+"renk_kullanimi": "puan"
+```
+
+- `"puan"`: sarı-mavi olan adaylar öne çıkar, ama renk tutmasa da top bulunur
+  (ışık değişince güvenli seçenek).
+- `"zorunlu"`: sadece sarı-mavi pikseller aranır. Sahada sarı/mavi forma veya
+  pano varsa kullanmayın.
+- Kendi renk aralığınızı da yazabilirsiniz: `[[[18,90,90],[38,255,255]], ...]`
+  (HSV alt / üst sınırları).
+
+### 3.6 Çalıştırma
+**`baslat.bat`**. Ekranda dört kamera görünür. Hareket eden top benzeri her
+şey ince gri daireyle, sistemin top olarak seçtiği nesne kalın sarı daireyle
 işaretlenir. Her temas için konsolda şöyle bir satır çıkar:
 
 ```
@@ -104,21 +128,99 @@ işaretlenir. Her temas için konsolda şöyle bir satır çıkar:
 - Tekrar videoları ve olay bilgisi `kayit` klasörüne kaydedilir
   (`olay_0003_kam1.mp4`, `olay_0003.json`). Videolar 3 kat yavaştır.
 - Çıkmak için görüntü penceresinde **Q**.
+- Bütün olaylar (kararlar, uyarılar, hatalar) ayrıca `kayit\hakem.log`
+  dosyasına yazılır. Dosya 1 MB'yi geçince eskisi `hakem.log.1` olur
+  (en fazla 5 eski dosya saklanır). Bir sorun olursa bu dosyayı gönderin.
 
 Önceden çekilmiş videolarla çalıştırmak için:
 ```
 baslat.bat --video kam1=video1.mp4 kam2=video2.mp4
 ```
+Videolar bitince program kendiliğinden kapanır (son tekrar videoları
+kaydedildikten sonra).
+
+### 3.7 Oyuncu teması ve sahte sekme
+Top yere değmeden bir oyuncuya (manşet, plonjon, ayak) çarpıp yön
+değiştirirse, bu bir "yerden sekme" değildir ve çizgi kararı verilmemelidir.
+Sistem her sekmeyi kontrol eder:
+
+- Sekmeden önceki ve sonraki yörüngeler **yerde** (top yarıçapı yüksekliğinde)
+  buluşuyor mu?
+- Top yerden sekmiş gibi mi çıktı? (Yerden sekmede top hızının en fazla ~%80'i
+  ile yukarı çıkar; bir vuruşta bundan çok daha hızlı çıkabilir.)
+- Yatay yönü veya hızı birden değişti mi? (Yerden sekmede değişmez.)
+- Top inerken yeterince hızlı mıydı ve sahaya yakın mı?
+
+Bunlardan biri tutmazsa konsolda karar yerine şu çıkar:
+```
+[-] A yarisi: oyuncu temasi, karar verilmedi (temas yerden 37 cm yukarida)
+```
+Ölçüm bu kontrolleri yapacak kadar net değilse (ör. inişte top az görüldü)
+sistem tahmin yürütmez, **KARARSIZ** der ve sebebini yazar. Bu kontroller
+`hesap` → `sekme_dogrulama` ile ayarlanır (aşağıdaki tabloya bakın).
+
+### 3.8 Kamera koparsa
+Bir kameradan 1,5 saniye görüntü gelmezse (kablo çıktı, USB takıldı) program
+durmaz:
+
+- Konsolda ve ekranda o kameranın üstünde kırmızı **GORUNTU GELMIYOR** uyarısı
+  çıkar, alt çubukta "A: CALISMIYOR" yazar.
+- Program 3 saniyede bir kamerayı yeniden açmayı dener. Görüntü gelince
+  "goruntu tekrar geliyor" yazar ve o yarı kaldığı yerden devam eder.
+- Diğer yarı bu sırada normal çalışmaya devam eder.
+- Programın içinde beklenmeyen bir hata olursa program kapanmaz; hata
+  konsola kısaca, ayrıntısıyla `kayit\hakem.log` dosyasına yazılır.
+
+### 3.9 Yeni ayarlar (`ayarlar.json`)
+Bunları genelde değiştirmeniz gerekmez.
+
+| Ayar | Varsayılan | Anlamı |
+|---|---|---|
+| `tespit` → `aday_sayisi` | 8 | Her karede en fazla kaç top adayı tutulur. Sahada çok hareket varsa 10–12 yapılabilir (biraz daha yavaş). |
+| `tespit` → `renk_filtresi` | `null` | `"voleybol"` = sarı-mavi top (bkz. 3.5) |
+| `tespit` → `renk_kullanimi` | `"puan"` | `"puan"` veya `"zorunlu"` (bkz. 3.5) |
+| `takip` → `kayip_tolerans_s` | 0,4 | Top bu kadar süre görünmezse (oyuncunun arkasında kaldı) takip yine sürer, yeri tahmin edilir. |
+| `takip` → `en_az_hiz_mps` | 4 | Bundan yavaş hareket eden nesne top sayılmaz (yürüyen oyuncu, sallanan el). |
+| `takip` → `onay_kare_sayisi` | 5 | Yeni bir nesnenin top kabul edilmesi için kaç karede görülmesi gerekir. |
+| `takip` → `boyut_toleransi` | 2,5 | Görüntüdeki büyüklüğün, o uzaklıktaki 21 cm'lik topa ne kadar uyması gerektiği (kat). |
+| `hesap` → `saat_belirsizligi_ms` | 1 | Kameralar arası saat farkındaki kalan belirsizlik. Hata payına eklenir. |
+| `hesap` → `sekme_dogrulama` → `acik` | `true` | `false` yapılırsa oyuncu teması kontrolü kapanır (önerilmez). |
+| `... ` → `yukseklik_toleransi_m` | 0,05 | Temas noktası yerden bu kadar (+ ölçüm hatası) yukarıdaysa oyuncu teması sayılır. |
+| `... ` → `en_fazla_sekme_katsayisi` | 1,0 | Top yerden inişindeki dikey hızından daha hızlı çıkamaz. |
+| `... ` → `en_fazla_yon_degisimi_derece` | 45 | Sekmede yatay yön bundan fazla değişirse oyuncu teması sayılır. |
+| `... ` → `en_az_inis_hizi_mps` | 2 | Bundan yavaş inen top (havada asılı / taşınan) yerden sekmiş sayılmaz. |
+| `... ` → `alan_payi_m` | 5 | Sahanın bu kadar dışındaki "sekmeler" dikkate alınmaz. |
+| `kamera_gozetimi` → `durma_esigi_sn` | 1,5 | Bu kadar süre görüntü gelmezse kamera "çalışmıyor" sayılır. |
+| `kamera_gozetimi` → `yeniden_dene_sn` | 3 | Yeniden bağlanma denemeleri arası süre. |
 
 ## 4. Doğruluk (simülasyon sonuçları)
 
-300 atışlık testte (30 fps, 1080p, piksel gürültüsü, kayıp kareler, kameralar
-arası saat farkı, gürültülü kalibrasyon, hava direnci ve topspin ile):
+`test.bat` sonuçları (30 fps, 1080p, piksel gürültüsü, %10 kayıp kare,
+kameralar arası saat farkı, gürültülü kalibrasyon, hava direnci ve topspin ile):
 
-- Temas noktası hatası: **medyan ~2,6 cm**, atışların %90'ında 6 cm'nin altında
+**1. Yere düşen 300 atış**
+- Temas noktası hatası: **medyan ~2,5 cm**, %90'ı 5,3 cm'nin altında,
+  en kötü 14 cm (eskiden en kötü 55 cm idi; tutarsız ölçümler artık eleniyor)
 - Kameralar arası saat farkı otomatik bulunuyor (ortalama ~2 ms hata)
 - Karar verilen atışlarda **yanlış karar yok**. Çizgiye çok yakın düşen
-  atışlarda sistem "KARARSIZ" diyor.
+  atışlarda sistem "KARARSIZ" diyor. Gerçek sekmelerin %98'i yerden sekme
+  olarak kabul ediliyor, kalanı KARARSIZ.
+
+**2. Oyuncu temasları (yere değmeden, 0,2–1 m yükseklikte)**
+- Eski sürüm bunların %27'sini sekme sanıyordu ve %26'sında yanlış IN/OUT
+  veriyordu.
+- Yeni sürüm: %8'i sekme gibi görünüyor ama bunların **hiçbirinde IN/OUT
+  verilmiyor** (hepsi KARARSIZ). Bunlar neredeyse hep yerden 20–30 cm
+  yükseklikteki temaslar (ör. yere çok yakın ayak teması); bu yükseklikte
+  iki kamerayla yerden sekmeden ayırt etmek zor.
+
+**3. Top benzeri nesneler (oyuncu kafası, elleri, beyaz ayakkabılar, lekeler)**
+- Eski sürüm bu durumda topu hiç bulamıyordu (100 atışın 100'ünde temas yok).
+- Yeni sürüm: 100 atışın 80'inde temas bulunuyor, **yanlış karar yok**,
+  temas hatası medyan 2,8 cm (nesneler yokken 2,4 cm).
+
+**Hız:** `hiz_testi.bat` ile 4 kamera (2×720p + 2×1080p) eski bir 4 çekirdekli
+i7'de yaklaşık 1,7 çekirdek dolduruyor (%42; önceki sürüm %35 idi).
 
 Gerçek sahada sonuçlar ışığa, kameraların sabitliğine ve kalibrasyonun
 özenine bağlıdır. Simülasyon iyimser bir üst sınırdır.
@@ -130,7 +232,12 @@ Gerçek sahada sonuçlar ışığa, kameraların sabitliğine ve kalibrasyonun
 | Kamera açılmıyor | `kameralari_listele.bat` ile numarayı kontrol edin. Kameraları farklı USB portlarına dağıtın. |
 | fps 30'dan düşük | Ortam karanlık. Işığı artırın veya `pozlama` ayarlayın. |
 | Top bulunmuyor | Işık, top boyutu (`tespit` → `min_yaricap_px`). Hareketli başka şeyler varsa `tespit` → `maske` ile siyah-beyaz bir maske resmi verin (beyaz = bakılacak alan). |
-| Çok fazla yanlış tespit | `tespit` → `hareket_esigi` değerini artırın (ör. 40). |
+| Çok fazla yanlış tespit | `tespit` → `hareket_esigi` değerini artırın (ör. 40). Sarı-mavi top kullanıyorsanız `renk_filtresi` = `"voleybol"` yapın. |
+| Sarı daire topu değil oyuncunun kafasını / elini takip ediyor | `renk_filtresi` = `"voleybol"` deneyin. `takip` → `en_az_hiz_mps` değerini 5'e çıkarın. |
+| Top bir an kayboluyor, takip kopuyor | `takip` → `kayip_tolerans_s` değerini 0,6'ya çıkarın. |
+| Gerçek sekmede "oyuncu temasi, karar verilmedi" | Kalibrasyonu yenileyin (file üstü noktalarıyla). Sık oluyorsa `sekme_dogrulama` → `yukseklik_toleransi_m` değerini 0,08'e çıkarın. |
+| Ekranda "GORUNTU GELMIYOR" | Kablo / USB bağlantısını kontrol edin. Program kendisi yeniden bağlanmayı dener; hep oluyorsa kamerayı başka bir USB portuna takın. |
+| Program garip davranıyor | `kayit\hakem.log` dosyasına bakın (veya gönderin). |
 | Çok sık KARARSIZ | Kalibrasyonu daha özenli yapın, file üstü noktalarını ekleyin. Gerekirse `karar` → `guven_katsayisi` değerini 1,5'e düşürün (daha az kararsız, ama hata riski biraz artar). |
 
 ## 6. Dosyalar
@@ -138,11 +245,13 @@ Gerçek sahada sonuçlar ışığa, kameraların sabitliğine ve kalibrasyonun
 | Dosya | Görevi |
 |---|---|
 | `hakem/saha.py` | Saha ölçüleri, çizgiye mesafe |
-| `hakem/kamera.py` | Kameradan zaman damgalı kare okuma |
-| `hakem/tespit.py` | Görüntüde topu bulma |
+| `hakem/kamera.py` | Kameradan zaman damgalı kare okuma, kopan kamerayı yeniden açma |
+| `hakem/tespit.py` | Görüntüde top adaylarını bulma (şekil + isteğe bağlı renk) |
+| `hakem/takip.py` | İki kamerada adayları eşleştirme, 3B top takibi (yerçekimli Kalman) |
+| `hakem/gunluk.py` | `kayit\hakem.log` olay günlüğü |
 | `hakem/kalibrasyon.py` | Kamera konumu ve odak hesabı |
 | `hakem/ucgenleme.py` | İki kameradan 3B konum, kamera saat farkı tahmini |
-| `hakem/yorunge.py` | Sekme bulma, izdüşüm ile temas noktası ve hata payı |
+| `hakem/yorunge.py` | Sekme bulma, yerden sekme / oyuncu teması ayrımı, izdüşüm ile temas noktası ve hata payı |
 | `hakem/karar.py` | IN / OUT / KARARSIZ |
 | `hakem/cikti.py` | Unity'ye gönderme (UDP 5005), tekrar videosu |
 | `ana.py` | Ana program |

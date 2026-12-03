@@ -54,17 +54,23 @@ def eslestir_ve_ucgenle(kamA, tespA, kamB, tespB, ofset_s=0.0, en_fazla_bosluk=0
     return np.array(ts), X, hata
 
 
-def ofset_tahmin_et(kamA, tespA, kamB, tespB, aralik_s=0.05, adim_s=0.001):
+def ofset_tahmin_et(kamA, tespA, kamB, tespB, aralik_s=0.05, adim_s=0.001, belirginlik=0.6):
     """Iki kamera saat farkini, yeniden projeksiyon hatasini en aza indirerek bulur.
 
-    Yeterli veri yoksa None dondurur.
+    Yeterli veri yoksa None dondurur. Hata egrisinde belirgin bir en kucuk
+    nokta yoksa da None dondurur: bu, izlenen seyin yavas hareket ettigini
+    (top degil, ornegin bir oyuncunun kafasi) gosterir ve saat farki
+    ondan bulunamaz.
     """
-    en_iyi, en_iyi_skor = None, np.inf
+    en_iyi, en_iyi_skor, skorlar = None, np.inf, []
     for ofset in np.arange(-aralik_s, aralik_s + 1e-9, adim_s):
         t, X, h = eslestir_ve_ucgenle(kamA, tespA, kamB, tespB, ofset)
         if len(h) < 12:
             continue
         skor = np.median(h)
+        skorlar.append(skor)
         if skor < en_iyi_skor:
             en_iyi, en_iyi_skor = float(ofset), skor
+    if en_iyi is None or en_iyi_skor > belirginlik * np.median(skorlar):
+        return None
     return en_iyi

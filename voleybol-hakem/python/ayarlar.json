@@ -57,13 +57,34 @@
     "min_yuvarlaklik": 0.55,
     "hareket_esigi": 25,
     "arka_plan_gecmisi": 200,
+    "aday_sayisi": 8,
     "renk_filtresi": null,
+    "renk_kullanimi": "puan",
     "maske": null
+  },
+  "takip": {
+    "kayip_tolerans_s": 0.4,
+    "en_az_hiz_mps": 4.0,
+    "onay_kare_sayisi": 5,
+    "boyut_toleransi": 2.5
   },
   "hesap": {
     "kamera_saat_farki": "oto",
     "en_fazla_yeniden_projeksiyon_px": 8,
-    "olcum_hatasi_m": 0.03
+    "olcum_hatasi_m": 0.03,
+    "saat_belirsizligi_ms": 1,
+    "sekme_dogrulama": {
+      "acik": true,
+      "yukseklik_toleransi_m": 0.05,
+      "en_fazla_sekme_katsayisi": 1.0,
+      "en_fazla_yon_degisimi_derece": 45,
+      "en_az_inis_hizi_mps": 2.0,
+      "alan_payi_m": 5.0
+    }
+  },
+  "kamera_gozetimi": {
+    "durma_esigi_sn": 1.5,
+    "yeniden_dene_sn": 3.0
   },
   "karar": {
     "iz_yaricap_m": 0.035,
