@@ -495,8 +495,8 @@ def main():
     a = ap.parse_args()
     rng = np.random.default_rng(a.tohum)
 
-    gercekA = bakan_kamera((4.5, -5.0, 4.5), (4.5, 3.5, 0.0))     # dip cizgi arkasi
-    gercekB = bakan_kamera((-3.0, 11.0, 4.0), (4.5, 4.0, 0.0))    # file kosesi (disarida)
+    gercekA = bakan_kamera((4.5, -6.0, 5.0), (4.5, 4.0, 0.0))     # dip cizgi arkasi
+    gercekB = bakan_kamera((-4.0, 12.0, 4.0), (3.5, 4.5, 0.0))    # file kosesi (disarida)
     kamA = gurultulu_kalibrasyon(gercekA, rng)
     kamB = gurultulu_kalibrasyon(gercekB, rng)
     print(f"Kalibrasyon hatasi: A {kamA.hata_px:.2f} px, B {kamB.hata_px:.2f} px")

@@ -17,8 +17,19 @@ import cv2
 log = logging.getLogger("hakem")
 
 
+def adres_mi(kaynak):
+    """Ag uzerinden canli goruntu (IP Webcam, DroidCam adresi, IP kamera)."""
+    return str(kaynak).lower().startswith(("http://", "https://", "rtsp://"))
+
+
 def kamera_ac(kaynak, genislik=None, yukseklik=None, fps=None, mjpeg=True, pozlama=None):
-    """kaynak: kamera numarasi (0, 1, ...) veya video dosyasi yolu."""
+    """kaynak: kamera numarasi (0, 1, ...), ag adresi (http://.../video) veya
+    video dosyasi yolu."""
+    if adres_mi(kaynak):
+        # Cozunurluk ve fps telefondaki uygulamadan ayarlanir.
+        cap = cv2.VideoCapture(str(kaynak))
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        return cap, False
     if isinstance(kaynak, int) or str(kaynak).isdigit():
         indeks = int(kaynak)
         if platform.system() == "Windows":
@@ -46,7 +57,7 @@ def kamera_ac(kaynak, genislik=None, yukseklik=None, fps=None, mjpeg=True, pozla
 
 
 def dosya_mi(kaynak):
-    return not (isinstance(kaynak, int) or str(kaynak).isdigit())
+    return not (isinstance(kaynak, int) or str(kaynak).isdigit() or adres_mi(kaynak))
 
 
 class Kamera:

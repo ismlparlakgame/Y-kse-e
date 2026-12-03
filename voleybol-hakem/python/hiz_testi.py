@@ -27,7 +27,7 @@ SURE = 10.0
 
 
 def kareleri_hazirla(w, h, n=60):
-    kam = bakan_kamera((4.5, -5.0, 4.5), (4.5, 3.5, 0.0), (w, h))
+    kam = bakan_kamera((4.5, -6.0, 5.0), (4.5, 4.0, 0.0), (w, h))
     zemin = demo.zemin_ciz(kam)
     rng = np.random.default_rng(0)
     jpgler = []
@@ -96,8 +96,8 @@ def main():
 
     # Top takibi (iki kamera uyumu + 3B takip), oyuncularin kafa/el/ayaklari varken
     rng = np.random.default_rng(5)
-    gA = bakan_kamera((4.5, -5, 4.5), (4.5, 3.5, 0))
-    gB = bakan_kamera((-3, 11, 4), (4.5, 4, 0))
+    gA = bakan_kamera((4.5, -6, 5), (4.5, 4, 0))
+    gB = bakan_kamera((-4, 12, 4), (3.5, 4.5, 0))
     takip_sure, kare_sayisi = 0.0, 0
     for _ in range(6):
         p0, v0, s_ = atis_uret(rng)
@@ -126,8 +126,8 @@ def main():
 
     # 3B hesap ve karar suresi
     rng = np.random.default_rng(3)
-    gA = bakan_kamera((4.5, -5, 4.5), (4.5, 3.5, 0))
-    gB = bakan_kamera((-3, 11, 4), (4.5, 4, 0))
+    gA = bakan_kamera((4.5, -6, 5), (4.5, 4, 0))
+    gB = bakan_kamera((-4, 12, 4), (3.5, 4.5, 0))
     sureler = []
     while len(sureler) < 5:
         p0, v0, s = atis_uret(rng)

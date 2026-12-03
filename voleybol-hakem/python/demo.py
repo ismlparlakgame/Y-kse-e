@@ -135,8 +135,8 @@ def main():
     os.makedirs(os.path.join(KLASOR, "kalibrasyon"), exist_ok=True)
 
     kameralar = {
-        "kam1": bakan_kamera((4.5, -5.0, 4.5), (4.5, 3.5, 0.0), BOYUT),
-        "kam2": bakan_kamera((-3.0, 11.0, 4.0), (4.5, 4.0, 0.0), BOYUT),
+        "kam1": bakan_kamera((4.5, -6.0, 5.0), (4.5, 4.0, 0.0), BOYUT),
+        "kam2": bakan_kamera((-4.0, 12.0, 4.0), (3.5, 4.5, 0.0), BOYUT),
     }
     faz = {"kam1": 0.0, "kam2": rng.uniform(0.005, 0.03)}     # kameralar ayni anda cekmiyor
     for ad, k in kameralar.items():

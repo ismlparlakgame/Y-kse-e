@@ -51,7 +51,7 @@ kamera olduğunu buradan anlarsınız.
 
 | Alan | Anlamı |
 |---|---|
-| `kaynak` | Kamera numarası (3.1'de bulduğunuz) |
+| `kaynak` | Kamera numarası (3.1'de bulduğunuz). Telefonla ağ üzerinden görüntü alıyorsanız adres de yazılabilir: örneğin Android **IP Webcam** uygulaması için `"http://192.168.1.20:8080/video"` (tırnak içinde). Çözünürlük ve fps o zaman telefondaki uygulamadan ayarlanır. |
 | `genislik`, `yukseklik`, `fps` | Çözünürlük ve fps (kameranın desteklediği bir değer) |
 | `mjpeg` | `true` kalsın (USB 2.0'da yüksek çözünürlük için gerekli) |
 | `pozlama` | `null` = otomatik. Top bulanıksa `-6`, `-7` gibi değerler deneyin (küçük sayı = kısa pozlama). Işık iyi olmalı. |
@@ -63,9 +63,11 @@ Varsayılan: A yarısı `kam1` + `kam2`, B yarısı `kam3` + `kam4`.
 ### 3.3 Kameraların yerleşimi
 Her yarı için **iki kamera**, farklı açılardan, **yüksekten**:
 
-- **Dip çizgi arkası:** sahanın ortası hizasında, dip çizginin ~5 m gerisinde,
-  ~4,5 m yükseklikte, sahanın ortasına (fileye doğru) bakar.
-- **File köşesi:** yan çizginin ~3 m dışında, fileyi ~2 m geçmiş, ~4 m
+Çizimli anlatım: `voleybol-hakem/kamera-yerlesimi.png`.
+
+- **Dip çizgi arkası:** sahanın ortası hizasında, dip çizginin ~6 m gerisinde,
+  ~5 m yükseklikte, sahanın ortasına (fileye doğru) bakar.
+- **File köşesi:** yan çizginin ~4 m dışında, fileyi ~3 m geçmiş, ~4 m
   yükseklikte, kendi yarısının ortasına çapraz bakar.
 
 70°'lik webcam'ler dar açılıdır: kamera sahaya çok yakın olursa kendi dip
