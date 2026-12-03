@@ -161,3 +161,28 @@ Sistem kullanıcının **kendi bilgisayarında** çalışacak.
 - [ ] OBS ile kameraların gerçek çözünürlük/fps modlarının listesi
 - [ ] Proje bu repoda `voleybol-hakem/` klasöründe mi kalacak, yoksa ayrı bir repo mu açılacak?
 - [ ] Unity prototipiyle başlanması
+
+---
+
+## 11. İlerleme (3 Aralık 2026)
+
+Kararlar:
+- Bilgisayar: **Windows**.
+- Önce **Python** tarafı yapılacak, Unity sonra.
+- Kod burada yazılıp GitHub'a gönderilecek, kullanıcı ZIP olarak indirip kendi bilgisayarında çalıştıracak.
+
+Yapılanlar (`voleybol-hakem/python/`, ayrıntılar `OKUBENI.md`'de):
+- Kamera okuma (zaman damgalı), top tespiti, kalibrasyon aracı, iki kameradan 3B konum,
+  kameralar arası saat farkının otomatik bulunması, izdüşüm ile temas noktası + hata payı,
+  IN/OUT/KARARSIZ kararı, tekrar videosu, Unity'ye UDP gönderimi.
+- Windows için çift tıklanan dosyalar: `kurulum.bat`, `demo.bat`, `test.bat`,
+  `kameralari_listele.bat`, `kalibrasyon.bat`, `baslat.bat`.
+- Kamerasız demo ve 300 atışlık simülasyon testi.
+
+Simülasyondan öğrenilenler:
+- 70°'lik webcam'ler dar: kamera sahaya çok yakın olursa kendi dip çizgisini göremiyor.
+  Önerilen yer: dip kamerası dip çizginin ~5 m gerisinde, ~4,5 m yükseklikte;
+  file köşesi kamerası yan çizginin ~3 m dışında, fileyi ~2 m geçmiş, ~4 m yükseklikte.
+- Top çizgi dışına sekince kadrajdan çıkabiliyor. Bu durumda sadece iniş yolu uzatılıyor.
+- Sonuç (30 fps, 1080p): temas noktası hatası medyan ~2,6 cm, %90'ı 6 cm altında.
+  Karar verilen atışlarda yanlış karar yok, çizgiye çok yakın atışlarda "KARARSIZ".

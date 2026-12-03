@@ -1,0 +1,83 @@
+{
+  "kameralar": {
+    "kam1": {
+      "aciklama": "A yarisi - dip cizgi arkasi, yuksekte (Everest SC-HD01)",
+      "kaynak": 0,
+      "genislik": 1280,
+      "yukseklik": 720,
+      "fps": 30,
+      "mjpeg": true,
+      "pozlama": null,
+      "yatay_gorus_acisi": 70,
+      "zaman_ofseti_ms": 0
+    },
+    "kam2": {
+      "aciklama": "A yarisi - file kosesi, yuksekte (A4Tech PK-910H)",
+      "kaynak": 1,
+      "genislik": 1920,
+      "yukseklik": 1080,
+      "fps": 30,
+      "mjpeg": true,
+      "pozlama": null,
+      "yatay_gorus_acisi": 70,
+      "zaman_ofseti_ms": 0
+    },
+    "kam3": {
+      "aciklama": "B yarisi - dip cizgi arkasi, yuksekte (Microcase ZR806)",
+      "kaynak": 2,
+      "genislik": 1280,
+      "yukseklik": 720,
+      "fps": 30,
+      "mjpeg": true,
+      "pozlama": null,
+      "yatay_gorus_acisi": 70,
+      "zaman_ofseti_ms": 0
+    },
+    "kam4": {
+      "aciklama": "B yarisi - file kosesi, yuksekte (Sony XA1 Ultra, DroidCam ile)",
+      "kaynak": 3,
+      "genislik": 1920,
+      "yukseklik": 1080,
+      "fps": 30,
+      "mjpeg": true,
+      "pozlama": null,
+      "yatay_gorus_acisi": 70,
+      "zaman_ofseti_ms": 0
+    }
+  },
+  "yarilar": [
+    {"ad": "A", "kameralar": ["kam1", "kam2"]},
+    {"ad": "B", "kameralar": ["kam3", "kam4"]}
+  ],
+  "file_yuksekligi_m": 2.43,
+  "tespit": {
+    "islem_olcegi": 0.5,
+    "min_yaricap_px": 4,
+    "max_yaricap_px": 60,
+    "min_yuvarlaklik": 0.55,
+    "hareket_esigi": 25,
+    "arka_plan_gecmisi": 200,
+    "renk_filtresi": null,
+    "maske": null
+  },
+  "hesap": {
+    "kamera_saat_farki": "oto",
+    "en_fazla_yeniden_projeksiyon_px": 8,
+    "olcum_hatasi_m": 0.03
+  },
+  "karar": {
+    "iz_yaricap_m": 0.035,
+    "guven_katsayisi": 2.0
+  },
+  "unity": {
+    "adres": "127.0.0.1",
+    "port": 5005
+  },
+  "tekrar": {
+    "klasor": "kayit",
+    "once_sn": 2.0,
+    "sonra_sn": 1.0,
+    "yavaslatma": 3
+  },
+  "gosterim": true
+}
