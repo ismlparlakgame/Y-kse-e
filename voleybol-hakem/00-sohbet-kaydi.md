@@ -1,0 +1,163 @@
+# Voleybol Çizgi ve File Hakem Sistemi — Sohbet Kaydı
+
+Tarih: 2–3 Aralık 2026
+Amaç: Voleybol sahasında file ve çizgi kararları için evde, düşük maliyetle, kendi kamera sistemimizi kurmak.
+
+---
+
+## 1. Profesyonel sistemler nasıl çalışır?
+
+- Sahanın çevresinde 8–16 yüksek hızlı kamera (150–500+ fps) bulunur.
+- Maçtan önce kalibrasyon yapılır: sahanın 3B modeli çıkarılır, her kameranın konumu, açısı ve lens bozulması hesaplanır.
+- Top her karede otomatik bulunur. Birden fazla kameradan **üçgenleme** ile 3B konum hesaplanır.
+- Yörünge ve fizik modeliyle yere temas anı ve noktası bulunur. Topun herhangi bir kısmı çizgiye değerse IN sayılır. Hata payı milimetre düzeyindedir.
+- File teması, anten ve blok teması çoğunlukla çok açılı ağır çekim video incelemesiyle (challenge) karara bağlanır. Bazı sistemlerde file titreşim sensörü de kullanılır.
+
+## 2. Ev yapımı sistem: temel fikirler
+
+- Yazılım: Python + OpenCV (ücretsiz).
+- Kalibrasyon: saha köşelerine tıklanarak homografi / kamera kalibrasyonu.
+- Top tespiti: renk filtresi + hareket farkı veya YOLO.
+- Temas anı: topun dikey hareketinin aşağıdan yukarıya döndüğü an.
+- Tekrar: son ~10 saniye sürekli bellekte tutulur, itirazda ağır çekim gösterilir.
+- File teması: ESP32 + ivmeölçer (MPU6050) ile titreşim sensörü (~250–400 TL) ve/veya fileye bakan kamera.
+- Çizgiye çok yakın düşen toplarda sistem "kararsız" deyip görüntüyü göstermeli.
+
+## 3. FPS ve çözünürlük konusunda varılan sonuçlar
+
+- Webcam firmware'i değiştirilerek fps artırılamaz. Sınır sensör, kamera çipi ve USB bant genişliğidir.
+- Asıl hata kaynağı genelde **fps**, çözünürlük değil:
+
+| FPS | Top (80 km/s) iki kare arasında |
+|---|---|
+| 30 | ~74 cm |
+| 60 | ~37 cm |
+| 120 | ~18 cm |
+| 240 | ~9 cm |
+
+- Dar alana bakan kamerada düşük çözünürlük bile yeterli olabilir (ör. 320 px / 3 m ≈ 0,9 cm/piksel).
+- Alt-piksel ölçüm, yörünge hesabı ve "kararsız bölge" hatayı azaltır.
+- Eski webcam'lerde: güçlü ışık, otomatik pozlamayı kapatma, kısa pozlama, MJPEG modu, kameraları farklı USB denetleyicilerine dağıtma, aktif USB uzatma kablosu.
+
+## 4. Kamera yerleşimi (karar verilen)
+
+Her yarı saha için 2 kamera, toplam 4 kamera:
+- **Dip çizgilerin arkasında, yüksekte** (her yarıya 1 kamera, sahaya boylamasına bakıyor)
+- **File köşelerinde, yüksekte (3–4 m)** (her biri bir yarıyı çapraz görüyor)
+
+İki kamera arasındaki ~45–60° açı farkı üçgenleme için uygundur.
+Kameralar sabit olacak, takibi yazılım yapacak (motorlu pan-tilt önerilmedi: yavaş ve kalibrasyonu bozar).
+
+Beklenen başarı (basit yöntemle):
+- Yan çizgiler: iyi
+- Dip çizgi: orta (dip kamerası çizgiyi karşıdan gördüğü için)
+- File teması: kısmi (titreşim sensörü önerilir)
+- Anten: makul
+
+3 cm altı hassasiyet için ideal olan, çizgi hizasında alçağa konmuş 120–240 fps kameralardı (PS3 Eye, ELP/Arducam USB 240 fps). Bu seçenek şimdilik ertelendi.
+
+## 5. Elimizdeki kameralar
+
+| Kamera | Özellik | Önerilen yer |
+|---|---|---|
+| **A4Tech PK-910H** | Gerçek 1080p, 30 fps, 70° görüş, sabit odak, USB 2.0 | File köşesi, yüksekte |
+| **Sony Xperia XA1 Ultra** (telefon) | 1080p, 30 fps, ağır çekim yok. DroidCam / IP Webcam ile kamera olarak | File köşesi, yüksekte |
+| **Everest SC-HD01** | Ucuz, 720p/1080p (belirsiz), 30 fps | Dip çizgi arkası |
+| **Microcase ZR806 (AL5151)** | 720p (bazı ilanlarda Full HD), muhtemelen 30 fps | Dip çizgi arkası |
+
+Notlar:
+- Bütün kameralar 30 fps sınıfında.
+- OBS Studio'da (Video Yakalama Aygıtı → Çözünürlük/FPS türü: Özel) gerçek modlar kontrol edilmeli.
+- 240 fps telefon fikri (ikinci el iPhone 7/8, Galaxy S8/S9) şimdilik **iptal edildi**.
+
+## 6. Ana yöntem: İZDÜŞÜM (yörünge) takibi — karar verildi
+
+30 fps'in zayıflığını yazılımla telafi etmek:
+1. Top yere inerken 5–10 karede görünür.
+2. Aynı yarıyı gören iki kameradan her karede topun 3B konumu hesaplanır.
+3. Noktalara fizik modeli oturtulur (yerçekimi, hava direnci, yaklaşık dönüş etkisi).
+4. Yörünge yere kadar uzatılır → temas noktası.
+5. Sekme sonrası yörünge de hesaplanır. İki yörüngenin kesişimi temas noktasını doğrular.
+
+Beklenen hata payı:
+- İyi ışık, iki kamera topu net görüyor: **~2–4 cm**
+- Sert smaç / bulanık top: ~4–6 cm
+- Top kapanıyor / tek kamera görüyor: 6–10 cm veya karar yok
+
+Dikkat edilecekler:
+- **Kamera senkronizasyonu** (en kritik konu): webcam'ler arasında 0–33 ms fark olur. Zaman damgası + yazılımla zaman farkı tahmini yapılacak.
+- Topun dönüşü (topspin, float servis)
+- Hareket bulanıklığı → kısa pozlama ve güçlü ışık
+- Oyuncuların topu kapatması
+- Dikkatli kalibrasyon
+
+## 7. Gösterim: gerçek görüntü + izdüşüm animasyonu — karar verildi
+
+1. Gerçek görüntü ağır çekimde tekrar edilir, üzerine topun yolu çizilir.
+2. 3B saha animasyonuna geçilir: top hesaplanan yörüngede iner, kamera temas noktasına yaklaşır.
+3. Yerde oval temas izi gösterilir.
+4. Büyük **IN** (yeşil) / **OUT** (kırmızı) yazısı, altında çizgiye mesafe ve hata payı.
+5. Hata payı mesafeden büyükse: "Kesin karar verilemedi" + gerçek görüntü yakın planda.
+
+Not: Animasyon hassasiyeti artırmaz, sadece hesaplanan sonucu anlaşılır gösterir. Gerçek görüntü her zaman yanında sunulmalı.
+
+## 8. Sistem mimarisi — karar verildi
+
+Kullanıcı Unity 6 biliyor, Python bilmiyor. **Karma sistem** seçildi:
+
+```
+[4 Webcam] → [Python: görüntü işleme] → (UDP / JSON) → [Unity 6: animasyon + ekran]
+```
+
+**Python tarafı** (Claude yazacak, kullanıcı sadece `baslat.bat` ile çalıştıracak):
+- Zaman damgalı kamera kaydı
+- Kalibrasyon aracı
+- Top tespiti ve takibi
+- 3B konum + izdüşüm hesabı
+- IN/OUT kararı + hata payı
+- Tekrar videolarının kaydı
+- Sonuçların Unity'ye gönderilmesi
+- Ayarlar `ayarlar.json` dosyasında (kodu açmaya gerek yok)
+
+**Unity 6 tarafı** (kullanıcı yönetecek, C# betikleri Claude hazırlayacak):
+- 3B saha, file, çizgiler, top
+- Yörünge animasyonu, temas izi, kamera hareketi
+- IN/OUT ekranı, hata payı
+- Gerçek tekrar videosunun oynatılması
+- Hakem paneli (itiraz, skor)
+
+Örnek veri (Python → Unity):
+```json
+{
+  "olay": "temas",
+  "zaman": 1733212345.482,
+  "yorunge": [[0.0, 0.0, 0.0, 0.0]],
+  "temas_noktasi": [4.47, 8.98],
+  "en_yakin_cizgi": "dip_cizgi_A",
+  "cizgiye_mesafe_cm": 1.8,
+  "hata_payi_cm": 2.5,
+  "karar": "IN",
+  "video": ["kayit/kam1_0042.mp4", "kayit/kam3_0042.mp4"]
+}
+```
+Koordinatlar metre cinsinden; sahanın bir köşesi (0,0). Saha 9 m × 18 m.
+
+Sistem kullanıcının **kendi bilgisayarında** çalışacak.
+
+## 9. Geliştirme sırası
+
+1. Unity prototipi: saha, top, örnek yörüngeyle izdüşüm animasyonu + IN/OUT ekranı (kamerasız test)
+2. Python: kamera bağlantısı + kalibrasyon
+3. Python: top takibi + izdüşüm hesabı
+4. Python → Unity canlı bağlantı
+5. Tekrar videosu: gerçek görüntü + animasyon
+6. Sahada test ve ince ayar
+7. (İleride) File titreşim sensörü (ESP32 + MPU6050), yüksek fps çizgi kameraları
+
+## 10. Açık sorular / yapılacaklar
+
+- [ ] Bilgisayar işletim sistemi (Windows?) ve Python kurulumu
+- [ ] Her kameradan kaç adet olduğu
+- [ ] OBS ile kameraların gerçek çözünürlük/fps modlarının listesi
+- [ ] Proje bu repoda `voleybol-hakem/` klasöründe mi kalacak, yoksa ayrı bir repo mu açılacak?
+- [ ] Unity prototipiyle başlanması
