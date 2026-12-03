@@ -27,6 +27,9 @@ Python bilmenize gerek yok: her şey çift tıklanan `.bat` dosyalarıyla çalı
   **gerçek** temas noktaları da yazar, karşılaştırabilirsiniz.
   Tekrar videoları `demo\kayit` klasörüne kaydedilir.
 - **`test.bat`**: 300 atışlık doğruluk testi (ekran açmaz, 1–2 dk sürer).
+- **`hiz_testi.bat`**: Bu bilgisayar 4 kamerayı aynı anda işleyebilir mi? Kamera
+  gerekmez, `ayarlar.json`'daki çözünürlüklerle 10 saniye test eder; her kameranın
+  işlenen fps'ini, işlemcinin ne kadar dolduğunu ve gerekirse önerileri yazar.
 
 ## 3. Gerçek kameralarla kullanım
 
