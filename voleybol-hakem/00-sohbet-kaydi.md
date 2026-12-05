@@ -210,3 +210,35 @@ Yapılanlar (`voleybol-hakem/python/`, ayrıntılar `OKUBENI.md` 3.5–3.9 ve 4.
 Kalan sınırlamalar: yere çok yakın (20–30 cm) oyuncu temasları yerden sekmeden
 ayrılamıyor (KARARSIZ veriliyor); oyuncu topa çok yakınken gerçek sekme ara sıra
 "oyuncu temasi" sayılabiliyor (karar verilmiyor, yanlış karar değil).
+
+## 13. Karar: 2 telefon (DroidCam), yalnızca dip çizgiler (5 Aralık 2026)
+
+**Karar:** Varsayılan kurulum artık 4 webcam değil, **DroidCam ile bağlı 2 telefon**.
+Her telefon bir **dip çizginin uzantısında** durur (yan çizginin ~4 m dışında, ~2 m
+yükseklikte, sahaya ~9° dönük, ~15° aşağı bakar) ve yalnızca o dip çizgiye karar verir.
+Varsayılan çözünürlük her iki telefonda **1920x1080 @ 30** (DroidCam Pro; ücretsiz sürüm 480p).
+Çizim: `kamera-yerlesimi-2-telefon.png`. 4 kameralı stereo kip kodda duruyor ama varsayılan değil.
+
+Yapılanlar (`voleybol-hakem/python/`, ayrıntılar `OKUBENI.md`):
+- **Tek kamera hesabı:** Telefon çizginin dikey düzleminde olduğu için çizgi görüntüde tek
+  bir çizgi; topun izinin hangi tarafta olduğu görüntüden okunuyor. Ayrıca tek kameradan
+  3B balistik yörünge oturtuluyor (top boyutu ipucu, boyut ilk ~4 sekmede öğreniliyor).
+  3B sonuç ile görüntüdeki taraf tutmazsa **KARARSIZ**.
+- Yalnızca çizgiye ~1,5 m yakın (yan çizgilerden en fazla 1 m dışarı) temaslara karar;
+  diğerleri ve oyuncu temasları günlüğe yazılıyor. Sahte sekme reddi tek kameraya uyarlandı.
+- Telefon zamanlarındaki Wi-Fi/USB oynaması düzeltiliyor (`zaman_duzenle`).
+- **Canlı görüntü + 2 dakika geri sarma:** SPACE duraklat, oklarla kare / saniye adımı,
+  L canlı; duraklatılmışken kayıt ve kararlar sürüyor.
+- Kalibrasyon dip çizgi telefonlarına uyarlandı (önerilen yerleşimde 8 nokta görünüyor;
+  gerekirse yere ölçülü işaretler).
+
+Sonuçlar (simülasyon, önerilen yerleşim, 1080p, Wi-Fi): temas hatası medyan 0,6 cm,
+%90'ı 1,6 cm altında; **gerçek sekmelerde yanlış karar 0 / 132**, %23 KARARSIZ, topun
+%93'ü bulunuyor; oyuncu temaslarına IN/OUT 0 / 28. 720p'de medyan 1,1 cm (%42 KARARSIZ),
+480p'de 1,6 cm (%60 KARARSIZ, oyuncu temasında 31'de 1 yanlış). Zaman düzenleme kapalıyken
+Wi-Fi'de top bulunma %93 → %68'e düşüyor. İşlemci (eski 4 çekirdekli i7, 2 × 1080p):
+toplam ~%60; geri sarma belleği 2 × 1080p × 120 sn için ~1,1–2,3 GB (12 GB RAM'e sığar;
+gerekirse `olcek` 0,5 veya 720p).
+
+Kalan sınırlamalar: yan çizgilere karar yok; uzak köşede ve kalabalıkta top kaçabiliyor;
+yere çok yakın (20–25 cm) oyuncu temasları KARARSIZ; neredeyse dikey inen toplar reddediliyor.

@@ -58,40 +58,95 @@ class KameraModeli:
         return cls(d["K"], d["dist"], d["rvec"], d["tvec"], d["boyut"], d.get("hata_px"))
 
 
+def _poz(dunya, goruntu, K, dist):
+    """Birkac yontemle kamera konumu; yerin ustunde ve en kucuk hatali olan."""
+    en_iyi = None
+    yontemler = [cv2.SOLVEPNP_ITERATIVE, cv2.SOLVEPNP_EPNP]
+    if hasattr(cv2, "SOLVEPNP_SQPNP"):
+        yontemler.append(cv2.SOLVEPNP_SQPNP)
+    for y in yontemler:
+        try:
+            ok, rvec, tvec = cv2.solvePnP(dunya, goruntu, K, dist, flags=y)
+            if not ok:
+                continue
+            rvec, tvec = cv2.solvePnPRefineLM(dunya, goruntu, K, dist, rvec, tvec)
+        except cv2.error:
+            continue
+        R = cv2.Rodrigues(rvec)[0]
+        konum = (-R.T @ tvec).ravel()
+        Xc = (R @ dunya.T.astype(np.float64) + tvec).T
+        if konum[2] <= 0 or np.any(Xc[:, 2] <= 0):
+            continue            # yerin altinda / noktalar arkada: ayna cozum
+        uv, _ = cv2.projectPoints(dunya, rvec, tvec, K, dist)
+        hata = float(np.sqrt(np.mean(np.sum((uv.reshape(-1, 2) - goruntu) ** 2, axis=1))))
+        if en_iyi is None or hata < en_iyi[0]:
+            en_iyi = (hata, rvec, tvec)
+    return en_iyi
+
+
 def kalibre_et(dunya, goruntu, boyut, yatay_gorus_acisi_derece=70.0):
     """dunya: Nx3 (m), goruntu: Nx2 (px), boyut: (genislik, yukseklik).
 
-    En az 6 nokta onerilir. Duzlem disi nokta (file ustu) dogrulugu artirir.
+    En az 6 nokta onerilir. Duzlem disi nokta (file ustu / alti, anten ucu)
+    dogrulugu artirir. Odak uzakligi taranir, her odak icin kamera konumu
+    birkac yontemle bulunur (yerin altindaki 'ayna' cozumler atilir), sonra
+    odak + konum (9+ noktada basit lens bozulmasi da) birlikte iyilestirilir.
     """
-    dunya = np.asarray(dunya, dtype=np.float32).reshape(-1, 3)
-    goruntu = np.asarray(goruntu, dtype=np.float32).reshape(-1, 2)
+    dunya = np.asarray(dunya, dtype=np.float64).reshape(-1, 3)
+    goruntu = np.asarray(goruntu, dtype=np.float64).reshape(-1, 2)
     if len(dunya) < 4:
         raise ValueError("En az 4 nokta gerekli (6+ onerilir).")
     w, h = boyut
     f0 = (w / 2) / math.tan(math.radians(yatay_gorus_acisi_derece) / 2)
-    K0 = np.array([[f0, 0, w / 2], [0, f0, h / 2], [0, 0, 1]], dtype=np.float64)
-    dist0 = np.zeros(5)
 
-    K, dist = K0, dist0
-    if len(dunya) >= 6:
-        bayrak = (cv2.CALIB_USE_INTRINSIC_GUESS | cv2.CALIB_FIX_PRINCIPAL_POINT |
-                  cv2.CALIB_FIX_ASPECT_RATIO | cv2.CALIB_ZERO_TANGENT_DIST |
-                  cv2.CALIB_FIX_K1 | cv2.CALIB_FIX_K2 | cv2.CALIB_FIX_K3)
-        if len(dunya) >= 9:
-            bayrak &= ~cv2.CALIB_FIX_K1   # yeterli nokta varsa basit lens bozulmasi
-        try:
-            _, K1, d1, _, _ = cv2.calibrateCamera([dunya], [goruntu], (w, h),
-                                                  K0.copy(), dist0.copy(), flags=bayrak)
-            if 0.3 * f0 < K1[0, 0] < 3 * f0:
-                K, dist = K1, d1.reshape(-1)
-        except cv2.error:
-            pass
+    def K_(f):
+        return np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1]], dtype=np.float64)
 
-    ok, rvec, tvec = cv2.solvePnP(dunya, goruntu, K, dist, flags=cv2.SOLVEPNP_ITERATIVE)
-    if not ok:
+    sifir = np.zeros(5)
+    adaylar = [f0] if len(dunya) < 6 else list(f0 * np.exp(np.linspace(-0.45, 0.45, 31)))
+    en_iyi = None
+    for f in adaylar:
+        p = _poz(dunya, goruntu, K_(f), sifir)
+        if p is not None and (en_iyi is None or p[0] < en_iyi[0]):
+            en_iyi = (p[0], f, p[1], p[2])
+    if en_iyi is None:
         raise RuntimeError("Kamera konumu hesaplanamadi.")
-    rvec, tvec = cv2.solvePnPRefineLM(dunya, goruntu, K, dist, rvec, tvec)
-    m = KameraModeli(K, dist, rvec, tvec, boyut)
+    _, f, rvec, tvec = en_iyi
+    k1 = 0.0
+    if len(dunya) >= 6:
+        # Birlikte iyilestirme (Levenberg-Marquardt, sayisal turev)
+        bozulma = len(dunya) >= 9
+        th = np.r_[f, rvec.ravel(), tvec.ravel(), k1]
+
+        def artik(th):
+            d = np.array([th[7] if bozulma else 0.0, 0, 0, 0, 0])
+            uv, _ = cv2.projectPoints(dunya, th[1:4], th[4:7], K_(th[0]), d)
+            return (uv.reshape(-1, 2) - goruntu).ravel()
+
+        lam = 1e-3
+        r = artik(th)
+        for _ in range(50):
+            adim = np.r_[f * 1e-4, [1e-5] * 3, [1e-4] * 3, 1e-4]
+            J = np.column_stack([(artik(th + np.eye(8)[i] * adim[i]) - r) / adim[i] for i in range(8)])
+            if not bozulma:
+                J[:, 7] = 0
+            A = J.T @ J
+            g = J.T @ r
+            d = -np.linalg.solve(A + lam * np.diag(np.diag(A) + 1e-9), g)
+            yeni = th + d
+            r2 = artik(yeni)
+            if r2 @ r2 < r @ r:
+                th, r, lam = yeni, r2, lam / 3
+                if np.abs(d[0]) < 1e-4 * f and np.abs(d[1:7]).max() < 1e-7:
+                    break
+            else:
+                lam *= 10
+                if lam > 1e8:
+                    break
+        if 0.5 * f0 < th[0] < 2 * f0 and abs(th[7]) < 0.5:
+            f, rvec, tvec = th[0], th[1:4].reshape(3, 1), th[4:7].reshape(3, 1)
+            k1 = th[7] if bozulma else 0.0
+    m = KameraModeli(K_(f), np.array([k1, 0, 0, 0, 0]), rvec, tvec, boyut)
     hata = np.linalg.norm(m.projeksiyon(dunya) - goruntu, axis=1)
     m.hata_px = float(np.sqrt(np.mean(hata ** 2)))
     return m

@@ -1,16 +1,20 @@
-"""Kamerasiz demo.
+"""Kamerasiz demo (iki telefon, dip cizgiler).
 
-Sanal bir sahada birkac atis uretir, bunlari iki sanal kameradan (A yarisi:
-dip cizgi arkasi + file kosesi) cekilmis gibi video dosyasina yazar, sonra ana
-programi bu videolarla calistirir. Ekranda topun takibini, konsolda IN/OUT
-kararlarini, 'demo/kayit' klasorunde tekrar videolarini gorursunuz.
+Sanal bir sahada birkac atis uretir (A ve B dip cizgilerine yakin dusen
+toplar), bunlari iki sanal telefondan cekilmis gibi video dosyasina yazar,
+sonra ana programi bu videolarla calistirir. Telefonlar onerilen yerde:
+dip cizginin uzantisinda, yan cizginin 4 m disinda, 2 m yukseklikte.
+Konsolda IN/OUT kararlarini, 'demo/kayit' klasorunde tekrar videolarini
+gorursunuz. Ekranli calisirken SPACE ile durdurup oklarla geri sarabilirsiniz.
 
-Sahada hareket eden sanal oyuncular da vardir (govde, kafa, eller, ayaklar):
-sistem bunlara ragmen topu bulmalidir. Ekranda ince gri daireler tum adaylari,
-kalin sari daire topu gosterir.
+Dip cizgilerin yakininda hareket eden sanal oyuncular da vardir (govde,
+kafa, eller, ayaklar): sistem bunlara ragmen topu bulmalidir. Ekranda ince
+gri daireler tum adaylari, kalin sari daire topu gosterir.
 
 Kullanim:  python demo.py              (veya demo.bat)
            python demo.py --oyuncu 0   (oyuncusuz)
+           python demo.py --ekransiz   (pencere acmadan)
+           python demo.py --cozunurluk 1280x720
 """
 import argparse
 import json
@@ -22,11 +26,11 @@ import cv2
 import numpy as np
 
 from hakem import saha
-from hakem.karar import karar_ver
-from test_simulasyon import atis_uret, bakan_kamera, simule_et
+from hakem.saha import DIP_CIZGILERI
+from hakem.yerlesim import onerilen_bakis
+from test_simulasyon import dip_atisi, gurultulu_kalibrasyon
 
 KLASOR = "demo"
-BOYUT = (1280, 720)
 FPS = 30
 
 
@@ -82,8 +86,9 @@ def oyuncular_uret(rng, n):
     Donus: fonksiyon(t) -> [(X, yaricap_m, renk, dikey_uzama)]"""
     oyuncular = []
     for _ in range(n):
-        merkez = np.array([rng.uniform(1.5, 7.5), rng.uniform(1.5, 7.5)])
-        genlik = rng.uniform(0.5, 2.0, 2)
+        y0 = rng.uniform(1.0, 4.0)                    # dip cizgilerin yakininda
+        merkez = np.array([rng.uniform(1.5, 7.5), y0 if rng.random() < 0.5 else saha.UZUNLUK - y0])
+        genlik = rng.uniform(0.3, 1.0, 2)
         frekans = rng.uniform(0.08, 0.25, 2)
         faz = rng.uniform(0, 2 * np.pi, 2)
         zipla = (rng.uniform(3, 7), rng.uniform(0, 3))          # her kac sn'de bir, ilk an
@@ -125,33 +130,52 @@ def nesne_ciz(img, kam, X, yaricap, renk, uzama):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--atis", type=int, default=8)
+    ap.add_argument("--atis", type=int, default=20)
     ap.add_argument("--tohum", type=int, default=7)
     ap.add_argument("--sadece-uret", action="store_true")
     ap.add_argument("--ekransiz", action="store_true")
-    ap.add_argument("--oyuncu", type=int, default=3, help="sahadaki sanal oyuncu sayisi (0 = yok)")
+    ap.add_argument("--cozunurluk", default="1920x1080", help="ornek: 1920x1080, 1280x720")
+    ap.add_argument("--oyuncu", type=int, default=4, help="dip cizgiler yakinindaki sanal oyuncu sayisi")
     a = ap.parse_args()
+    BOYUT = tuple(int(v) for v in a.cozunurluk.lower().split("x"))
     rng = np.random.default_rng(a.tohum)
     os.makedirs(os.path.join(KLASOR, "kalibrasyon"), exist_ok=True)
+    for alt in ("kalibrasyon", "kayit"):                       # eski demo ciktilarini sil
+        yol = os.path.join(KLASOR, alt)
+        if os.path.isdir(yol):
+            for f in os.listdir(yol):
+                if os.path.isfile(os.path.join(yol, f)):
+                    os.remove(os.path.join(yol, f))
 
-    kameralar = {
-        "kam1": bakan_kamera((4.5, -6.0, 5.0), (4.5, 4.0, 0.0), BOYUT),
-        "kam2": bakan_kamera((-4.0, 12.0, 4.0), (3.5, 4.5, 0.0), BOYUT),
-    }
-    faz = {"kam1": 0.0, "kam2": rng.uniform(0.005, 0.03)}     # kameralar ayni anda cekmiyor
-    for ad, k in kameralar.items():
-        k.kaydet(os.path.join(KLASOR, "kalibrasyon", f"{ad}.json"))
+    # Telefonlar: kam1 A dip cizgisi (x=-4, y=0, z=2), kam2 B dip cizgisi (x=-4, y=18, z=2)
+    cizgiler = {"kam1": "A_dip_cizgi", "kam2": "B_dip_cizgi"}
+    kameralar = {}
+    for ad, c in cizgiler.items():
+        kameralar[ad] = onerilen_bakis(c, 4.0, 2.0, BOYUT)[0]
+        # Kalibrasyon: gorunen noktalara 1 piksel hatali tiklama (gercekteki gibi)
+        model, n, _ = gurultulu_kalibrasyon(kameralar[ad], c, rng)
+        model.kaydet(os.path.join(KLASOR, "kalibrasyon", f"{ad}.json"))
+        print(f"{ad} ({c}): {n} kalibrasyon noktasi, kamera konumu hatasi "
+              f"{np.linalg.norm(model.konum - kameralar[ad].konum)*100:.0f} cm")
+    faz = {"kam1": 0.0, "kam2": rng.uniform(0.005, 0.03)}     # telefonlar ayni anda cekmiyor
 
-    # Atislari arka arkaya diz: her atis arasinda 1 sn bosluk
-    olaylar, parcalar, t_bas = [], [], 1.0
-    for _ in range(a.atis):
-        p0, v0, spin = atis_uret(rng, sapma_std=0.25)
-        ts, ps, temas = simule_et(p0, v0, spin, sure_sonra=0.6)
+    # Atislari arka arkaya diz: her atis arasinda 1 sn bosluk. Cogu cizgiye
+    # yakin (+/- 25 cm), bazilari cizgiden uzak (karar verilmemeli).
+    olaylar, parcalar, t_bas = [], [], 1.5
+    for i in range(a.atis):
+        c = cizgiler["kam1" if i % 2 == 0 else "kam2"]
+        tur = "uzak" if rng.random() < 0.2 else "yakin"
+        ts, ps, temas, _ = dip_atisi(rng, c, tur, sapma_std=0.25)
         if temas is None:
             continue
+        ts = ts[ts <= temas[0] + 0.6]
+        ps = ps[:len(ts)]
         parcalar.append((t_bas, ts, ps))
-        gercek = karar_ver(temas[1], 0.0)
-        olaylar.append({"zaman": t_bas + temas[0], "xy": temas[1].round(4).tolist(), **gercek})
+        cz = DIP_CIZGILERI[c]
+        marj = cz["ic_yon"] * (temas[1][1] - cz["y"]) + 0.035
+        olaylar.append({"zaman": t_bas + temas[0], "cizgi": c, "xy": temas[1].round(4).tolist(),
+                        "karar": ("IN" if marj > 0 else "OUT") if tur == "yakin" else "(uzak)",
+                        "cizgiye_mesafe_cm": round(-marj * 100, 1)})
         t_bas += ts[-1] + 1.0
     sure = t_bas + 0.5
     oyuncular = oyuncular_uret(np.random.default_rng(a.tohum + 100), a.oyuncu) if a.oyuncu else None
@@ -185,14 +209,16 @@ def main():
         yollar[ad] = yol
     print("Gercek temas noktalari (videonun basindan itibaren):")
     for i, o in enumerate(olaylar, 1):
-        print(f"  {i}. atis  t={o['zaman']:.2f} s  {o['karar']:3s}  {o['en_yakin_cizgi']}  "
+        print(f"  {i}. atis  t={o['zaman']:.2f} s  {o['cizgi']:12s} {o['karar']:7s} "
               f"cizgiye {o['cizgiye_mesafe_cm']:+.1f} cm  x={o['xy'][0]:.3f} y={o['xy'][1]:.3f}")
     with open(os.path.join(KLASOR, "gercek_temaslar.json"), "w", encoding="utf-8") as f:
         json.dump(olaylar, f, ensure_ascii=False, indent=2)
 
     ayar = json.load(open("ayarlar.json", encoding="utf-8"))
     ayar["kameralar"] = {ad: {"kaynak": yollar[ad], "yatay_gorus_acisi": 70} for ad in kameralar}
-    ayar["yarilar"] = [{"ad": "A", "kameralar": ["kam1", "kam2"]}]
+    ayar["cizgiler"] = [{"ad": "A_dip", "kamera": "kam1", "cizgi": "A_dip_cizgi"},
+                        {"ad": "B_dip", "kamera": "kam2", "cizgi": "B_dip_cizgi"}]
+    ayar.pop("yarilar", None)
     ayar["tekrar"]["klasor"] = os.path.join(KLASOR, "kayit")
     ayar["gosterim"] = not a.ekransiz
     with open(os.path.join(KLASOR, "ayarlar_demo.json"), "w", encoding="utf-8") as f:

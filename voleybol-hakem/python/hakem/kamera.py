@@ -4,6 +4,15 @@ Kamera kopar veya donarsa (kablo cikti, USB sorunu, surucu takildi) program
 durmaz: bekci, kameradan bir sureligine kare gelmedigini fark eder, uyari
 yazar ve kamerayi belirli araliklarla yeniden acmaya calisir. Diger kameralar
 calismaya devam eder.
+
+Telefon (DroidCam) goruntusu Wi-Fi / USB uzerinden gelir: karenin bilgisayara
+varis ani, cekildigi andan 5-20 ms (bazen 100 ms) oynar. Telefon ise kareleri
+sabit aralikla ceker. ZamanDuzenleyici varis anlarini duzenli bir zaman
+izgarasina (t = a + k*T) oturtur, kayip kareleri bosluk olarak bulur ve
+hesaplarda bu duzenlenmis zamanlar kullanilir.
+
+Ag aksadiginda DroidCam sanal kamerasi ayni kareyi tekrar verebilir: birebir
+ayni kareler atlanir.
 """
 import collections
 import logging
@@ -13,6 +22,7 @@ import threading
 import time
 
 import cv2
+import numpy as np
 
 log = logging.getLogger("hakem")
 
@@ -56,8 +66,162 @@ def kamera_ac(kaynak, genislik=None, yukseklik=None, fps=None, mjpeg=True, pozla
     return cv2.VideoCapture(str(kaynak)), True
 
 
+DONDURME = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
+
+
 def dosya_mi(kaynak):
     return not (isinstance(kaynak, int) or str(kaynak).isdigit() or adres_mi(kaynak))
+
+
+# ---------------------------------------------------------------------------
+# Zaman damgasi duzenleme
+# ---------------------------------------------------------------------------
+
+def _saglam_dogru(k, a, T_varsayilan):
+    """a ~ c + T*k; buyuk artiklar (gecikme sivrilmesi) atilarak. Donus (c, T, mad).
+    c, artiklarin ortancasina gore ayarlanir."""
+    sec = np.ones(len(a), bool)
+    c, T, mad = float(a[0] - T_varsayilan * k[0]), T_varsayilan, 0.0
+    for _ in range(3):
+        if sec.sum() < 3 or np.ptp(k[sec]) == 0:
+            break
+        A = np.column_stack([np.ones(sec.sum()), k[sec]])
+        c, T = np.linalg.lstsq(A, a[sec], rcond=None)[0]
+        art = a - (c + T * k)
+        med = float(np.median(art[sec]))
+        mad = float(np.median(np.abs(art[sec] - med))) * 1.4826
+        c += med
+        sec = np.abs(art - med) <= max(3.0 * mad, 0.002)
+    return float(c), float(T), mad
+
+
+def zamanlari_duzenle(varis, T0, pencere=30):
+    """Varis anlarini duzenli izgaraya oturtur.
+
+    varis: sirali varis anlari (sn). T0: beklenen kare araligi (1/fps).
+    Donus: (duzenli_zamanlar, T, k (izgara indisleri), sapma_mad (sn), duzenli_mi)
+    Izgara yeri belirsiz kalan kareler icin zaman NaN'dir.
+
+    Yontem: kareler sirayla, son `pencere` karenin saglam dogrusundan
+    (varis ~ c + T*k) tahmin edilen en yakin izgara yerine (k) atanir. k bir
+    adimdan fazla artarsa arada kare kaybolmustur. Gecikme sivrilmesi (ag
+    takilmasi) bir kareyi sadece geciktirir: sonraki kare zamaninda gelirse
+    geciken kareye, sonrakinin hemen onundeki izgara yeri verilir. Sonunda
+    tum kareler icin tek bir saglam dogru oturtulur: t_i = c + T*k_i.
+    """
+    a = np.asarray(varis, dtype=np.float64)
+    n = len(a)
+    if n < 8:
+        return a.copy(), T0, np.arange(n), 0.0, False
+    fark = np.diff(a)
+    uygun = fark[(fark > 0.5 * T0) & (fark < 1.5 * T0)]
+    T = float(np.median(uygun)) if len(uygun) >= 5 else T0
+    T_med = T
+    # Baslangic: ilk kareler arasinda kayip yok sayilir, ortanca ile hizalanir
+    m = min(n, 10)
+    k = np.zeros(n, dtype=np.int64)
+    c = float(np.median(a[:m] - T * np.arange(m)))
+    k[:m] = np.round((a[:m] - c) / T).astype(np.int64)
+    for i in range(m, n):
+        j0 = max(0, i - pencere)
+        c, T_y, _ = _saglam_dogru(k[j0:i], a[j0:i], T)
+        if abs(T_y / T_med - 1) < 0.03:
+            T = T_y
+        k[i] = int(round((a[i] - c) / T))
+    for i in range(n - 2, -1, -1):       # geciken kare sonrakinin yerini alamaz
+        if k[i] >= k[i + 1]:
+            k[i] = k[i + 1] - 1
+    for i in range(1, n):                # sira bozulduysa ileri dogru duzelt
+        if k[i] <= k[i - 1]:
+            k[i] = k[i - 1] + 1
+    c, T_y, mad = _saglam_dogru(k, a, T)
+    if abs(T_y / T_med - 1) < 0.03:
+        T = T_y
+    t = c + T * k
+    # Cok geciken ve yaninda kayip kare olan karenin izgara yeri belirsizdir
+    # (gecikti mi, yoksa kaybolan karenin yerinde mi?): NaN ile isaretlenir,
+    # hesaplarda kullanilmaz.
+    gec = (a - t) > max(5 * mad, 0.025)
+    adim = np.diff(k) > 1                 # adim[i]: i ile i+1 arasinda kayip kare
+    i = 0
+    while i < n:
+        if not gec[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < n and gec[j + 1]:
+            j += 1
+        # geciken kare grubu [i, j]: once veya sonra bosluk varsa yerleri belirsiz
+        if (i > 0 and adim[i - 1]) or (j < n - 1 and adim[j]) or adim[i:j].any():
+            t[i:j + 1] = np.nan
+        i = j + 1
+    return t, T, k, mad, bool(mad < 0.25 * T)
+
+
+class ZamanDuzenleyici:
+    """Bir kameranin varis anlarini tutar, istendiginde duzenlenmis zaman verir.
+
+    Hesap son `pencere_sn` saniyelik kareler uzerinden yapilir ve en fazla
+    `yenileme_sn`'de bir tekrarlanir. Kare akisi duzensizse (isik azken telefon
+    fps'i dusurur) ham zamanlar kullanilir ve bir kez uyari yazilir.
+    """
+
+    def __init__(self, fps=30.0, pencere_sn=6.0, yenileme_sn=0.2, acik=True, ad=""):
+        self.T0 = 1.0 / float(fps or 30.0)
+        self.kayit = collections.deque(maxlen=int(pencere_sn / self.T0 * 1.5) + 10)
+        self.acik = acik
+        self.ad = ad
+        self.yenileme = yenileme_sn
+        self._kilit = threading.Lock()
+        self._harita = {}
+        self._son_hesap = -1e18
+        self.T = self.T0
+        self.sapma_ms = 0.0
+        self.duzenli = True
+        self.kayip_kare = 0
+        self._uyarildi = False
+
+    def fps_ayarla(self, fps):
+        if fps and 1 < fps < 500:
+            self.T0 = 1.0 / fps
+
+    def ekle(self, no, varis):
+        with self._kilit:
+            self.kayit.append((int(no), float(varis)))
+
+    def _hesapla(self):
+        kayit = list(self.kayit)
+        if len(kayit) < 8:
+            self._harita = {no: t for no, t in kayit}
+            return
+        nolar = np.array([k[0] for k in kayit])
+        varis = np.array([k[1] for k in kayit])
+        t, T, k, mad, duzenli = zamanlari_duzenle(varis, self.T0)
+        self.T, self.sapma_ms, self.duzenli = T, mad * 1000, duzenli
+        self.kayip_kare = int(k[-1] - k[0] + 1 - len(k))
+        if not duzenli:
+            if not self._uyarildi:
+                log.warning(f"UYARI: {self.ad}: kare araligi duzensiz (sapma {mad*1000:.0f} ms). "
+                            f"Isik az olabilir (telefon fps dusurur). Ham zamanlar kullaniliyor.")
+                self._uyarildi = True
+            t = varis
+        self._harita = dict(zip(nolar.tolist(), t.tolist()))
+
+    def zamanlar(self, nolar, varislar):
+        """Kare numaralari icin duzenlenmis zamanlar (bulunamayan: ham varis)."""
+        if not self.acik:
+            return np.asarray(varislar, dtype=np.float64)
+        with self._kilit:
+            simdi = time.time()
+            if simdi - self._son_hesap > self.yenileme:
+                self._hesapla()
+                self._son_hesap = simdi
+            h = self._harita
+        return np.array([h.get(int(n), float(v)) for n, v in zip(nolar, varislar)], dtype=np.float64)
+
+    def durum_yazisi(self):
+        return (f"kare araligi {self.T*1000:.2f} ms, varis oynamasi {self.sapma_ms:.1f} ms, "
+                f"kayip kare {self.kayip_kare}")
 
 
 class Kamera:
@@ -68,8 +232,9 @@ class Kamera:
     """
 
     def __init__(self, ad, kaynak, genislik=1280, yukseklik=720, fps=30, mjpeg=True,
-                 pozlama=None, tampon_sn=6.0, zaman_ofseti_ms=0.0, baslangic=None,
-                 durma_esigi_sn=1.5, yeniden_dene_sn=3.0):
+                 pozlama=None, tampon_sn=1.5, zaman_ofseti_ms=0.0, baslangic=None,
+                 durma_esigi_sn=1.5, yeniden_dene_sn=3.0, dondur=0, zaman_duzenle=True,
+                 tekrar_kare_atla=True):
         self.ad = ad
         self.kaynak = kaynak
         self.ayar = (genislik, yukseklik, fps, mjpeg, pozlama)
@@ -78,6 +243,13 @@ class Kamera:
             raise FileNotFoundError(f"{ad}: video dosyasi bulunamadi: {kaynak}")
         self.fps = fps or 30
         self.boyut = (int(genislik or 1280), int(yukseklik or 720))
+        self.dondur = int(dondur or 0) % 360
+        if self.dondur in (90, 270):
+            self.boyut = self.boyut[::-1]
+        self.zaman = ZamanDuzenleyici(self.fps, acik=zaman_duzenle and not self.dosya, ad=ad)
+        self.tekrar_kare_atla = tekrar_kare_atla
+        self.tekrar_kare = 0              # atlanan (birebir ayni) kare sayisi
+        self._onceki_ornek = None
         self.ofset = zaman_ofseti_ms / 1000.0
         self.tampon = collections.deque(maxlen=int(tampon_sn * max(self.fps, 30) * 1.5))
         self.yeni_kare = threading.Condition()
@@ -121,9 +293,24 @@ class Kamera:
         f = cap.get(cv2.CAP_PROP_FPS)
         if f and 1 < f < 500:
             self.fps = f
+            self.zaman.fps_ayarla(f)
         w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         if w > 0 and h > 0:
-            self.boyut = (w, h)
+            self.boyut = (h, w) if self.dondur in (90, 270) else (w, h)
+
+    def _tekrar_mi(self, kare):
+        """Ag takilinca sanal kamera ayni kareyi tekrar verebilir."""
+        if not self.tekrar_kare_atla or self.dosya:
+            return False
+        ornek = kare[::16, ::16].copy()
+        ayni = self._onceki_ornek is not None and ornek.shape == self._onceki_ornek.shape and \
+            np.array_equal(ornek, self._onceki_ornek)
+        self._onceki_ornek = ornek
+        return ayni
+
+    def duzenli_zamanlar(self, nolar, varislar):
+        """Kare numaralarina gore duzenlenmis (ag oynamasindan arindirilmis) zamanlar."""
+        return self.zaman.zamanlar(nolar, varislar)
 
     def start(self):
         if self.bitti:
@@ -174,6 +361,12 @@ class Kamera:
                     time.sleep(0.01)
                     continue
                 ardisik_hata = 0
+                if self._tekrar_mi(kare):
+                    self.tekrar_kare += 1
+                    self.son_kare_saati = time.time()
+                    continue
+                if self.dondur:
+                    kare = cv2.rotate(kare, DONDURME[self.dondur])
                 if self.dosya:
                     # Video dosyasinda zaman, kare numarasindan hesaplanir.
                     t = self._baslangic + self.kare_no / self.fps
@@ -184,6 +377,7 @@ class Kamera:
                     t = time.time()
                 t += self.ofset
                 self.kare_no += 1
+                self.zaman.ekle(self.kare_no, t)
                 with self.yeni_kare:
                     self.tampon.append((t, self.kare_no, kare))
                     self.yeni_kare.notify_all()
@@ -242,7 +436,8 @@ class Kamera:
         self._nesil += 1
 
 
-def tek_kare_al(kaynak, genislik=1280, yukseklik=720, fps=30, mjpeg=True, pozlama=None, bekle=1.0):
+def tek_kare_al(kaynak, genislik=1280, yukseklik=720, fps=30, mjpeg=True, pozlama=None, bekle=1.0,
+                dondur=0):
     """Kalibrasyon icin tek bir kare. Kameranin isigi ayarlamasi icin biraz bekler."""
     cap, dosya = kamera_ac(kaynak, genislik, yukseklik, fps, mjpeg, pozlama)
     kare = None
@@ -256,4 +451,5 @@ def tek_kare_al(kaynak, genislik=1280, yukseklik=720, fps=30, mjpeg=True, pozlam
     cap.release()
     if kare is None:
         raise RuntimeError(f"Kare alinamadi: {kaynak}")
-    return kare
+    d = int(dondur or 0) % 360
+    return cv2.rotate(kare, DONDURME[d]) if d in DONDURME else kare

@@ -30,8 +30,15 @@ RENK_HAZIR = {
 class TopTespit:
     def __init__(self, ayar=None):
         ayar = ayar or {}
-        self.olcek = float(ayar.get("islem_olcegi", 0.5))          # hiz icin kucultme
-        self.min_r = float(ayar.get("min_yaricap_px", 4))          # tam boyut pikselde
+        # Islem olcegi: hiz icin kare kucultulerek islenir. "oto": genislik
+        # en fazla 960 piksel olacak sekilde (1080p -> 0.5, 720p -> 0.75, 480p -> 1).
+        self._olcek_ayar = ayar.get("islem_olcegi", "oto")
+        self.olcek = 0.5 if self._olcek_ayar == "oto" else float(self._olcek_ayar)
+        # En kucuk top yaricapi (tam boyut pikselde). "oto": 1080p'de 4 piksel,
+        # dusuk cozunurlukte oranla kuculur (en az 2).
+        self._min_r_ayar = ayar.get("min_yaricap_px", "oto")
+        self.min_r = 4.0 if self._min_r_ayar == "oto" else float(self._min_r_ayar)
+        self._genislik = None
         self.max_r = float(ayar.get("max_yaricap_px", 60))
         self.min_yuvarlaklik = float(ayar.get("min_yuvarlaklik", 0.55))
         self.aday_sayisi = int(ayar.get("aday_sayisi", 8))          # karede en fazla aday
@@ -68,6 +75,12 @@ class TopTespit:
     def isle(self, kare, t=None):
         """Donus: adaylar listesi [(u, v, r, puan), ...] (tam boyut piksel),
         puana gore buyukten kucuge. Aday yoksa bos liste."""
+        if self._genislik != kare.shape[1]:
+            self._genislik = kare.shape[1]
+            if self._olcek_ayar == "oto":
+                self.olcek = min(1.0, 960.0 / self._genislik)
+            if self._min_r_ayar == "oto":
+                self.min_r = max(2.0, 4.0 * self._genislik / 1920.0)
         s = self.olcek
         kucuk = cv2.resize(kare, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s != 1 else kare
         bulanik = cv2.GaussianBlur(kucuk, (3, 3), 0)
@@ -90,7 +103,10 @@ class TopTespit:
             if alan < 3:
                 continue
             (x, y), r = cv2.minEnclosingCircle(c)
-            R = r / s
+            # Yaricap alandan (kenar pikselleri ve morfoloji islemleri ~0.9 piksel
+            # buyutur; duzeltilir). Cevreleyen daire hareket bulanikliginda ve
+            # kucuk toplarda yaricapi belirgin buyuk gosterir.
+            R = max(0.5, math.sqrt(alan / math.pi) - 0.9) / s
             if not (self.min_r <= R <= self.max_r):
                 continue
             yuvarlaklik = alan / (math.pi * r * r + 1e-6)
