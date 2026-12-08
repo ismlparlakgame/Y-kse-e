@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" font-family="sans-serif">
+<rect width="1000" height="520" fill="#111"/>
+<text x="250" y="30" fill="#fff" font-size="18" text-anchor="middle">Rotor (önden görünüş, 60 cm)</text>
+<text x="750" y="30" fill="#fff" font-size="18" text-anchor="middle">Dönerken göz ne görür</text>
+<circle cx="250" cy="270" r="210" fill="none" stroke="#444" stroke-dasharray="4"/>
+<rect x="50" y="262" width="200" height="16" fill="#555"/>
+<circle cx="240.0" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="236.0" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="231.9" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="227.9" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="223.8" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="219.8" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="215.7" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="211.7" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="207.7" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="203.6" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="199.6" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="195.5" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="191.5" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="187.4" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="183.4" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="179.4" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="175.3" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="171.3" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="167.2" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="163.2" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="159.1" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="155.1" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="151.1" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="147.0" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="143.0" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="138.9" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="134.9" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="130.9" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="126.8" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="122.8" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="118.7" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="114.7" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="110.6" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="106.6" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="102.6" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="98.5" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="94.5" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="90.4" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="86.4" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="82.3" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="78.3" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="74.3" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="70.2" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="66.2" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="62.1" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="58.1" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="54.0" cy="270" r="2.6" fill="#2f2"/>
+<circle cx="50.0" cy="270" r="2.6" fill="#2f2"/>
+<rect x="250" y="262" width="200" height="16" fill="#555"/>
+<circle cx="260.0" cy="270" r="2.6" fill="#f22"/>
+<circle cx="264.0" cy="270" r="2.6" fill="#f22"/>
+<circle cx="268.1" cy="270" r="2.6" fill="#f22"/>
+<circle cx="272.1" cy="270" r="2.6" fill="#f22"/>
+<circle cx="276.2" cy="270" r="2.6" fill="#f22"/>
+<circle cx="280.2" cy="270" r="2.6" fill="#f22"/>
+<circle cx="284.3" cy="270" r="2.6" fill="#f22"/>
+<circle cx="288.3" cy="270" r="2.6" fill="#f22"/>
+<circle cx="292.3" cy="270" r="2.6" fill="#f22"/>
+<circle cx="296.4" cy="270" r="2.6" fill="#f22"/>
+<circle cx="300.4" cy="270" r="2.6" fill="#f22"/>
+<circle cx="304.5" cy="270" r="2.6" fill="#f22"/>
+<circle cx="308.5" cy="270" r="2.6" fill="#f22"/>
+<circle cx="312.6" cy="270" r="2.6" fill="#f22"/>
+<circle cx="316.6" cy="270" r="2.6" fill="#f22"/>
+<circle cx="320.6" cy="270" r="2.6" fill="#f22"/>
+<circle cx="324.7" cy="270" r="2.6" fill="#f22"/>
+<circle cx="328.7" cy="270" r="2.6" fill="#f22"/>
+<circle cx="332.8" cy="270" r="2.6" fill="#f22"/>
+<circle cx="336.8" cy="270" r="2.6" fill="#f22"/>
+<circle cx="340.9" cy="270" r="2.6" fill="#f22"/>
+<circle cx="344.9" cy="270" r="2.6" fill="#f22"/>
+<circle cx="348.9" cy="270" r="2.6" fill="#f22"/>
+<circle cx="353.0" cy="270" r="2.6" fill="#f22"/>
+<circle cx="357.0" cy="270" r="2.6" fill="#f22"/>
+<circle cx="361.1" cy="270" r="2.6" fill="#f22"/>
+<circle cx="365.1" cy="270" r="2.6" fill="#f22"/>
+<circle cx="369.1" cy="270" r="2.6" fill="#f22"/>
+<circle cx="373.2" cy="270" r="2.6" fill="#f22"/>
+<circle cx="377.2" cy="270" r="2.6" fill="#f22"/>
+<circle cx="381.3" cy="270" r="2.6" fill="#f22"/>
+<circle cx="385.3" cy="270" r="2.6" fill="#f22"/>
+<circle cx="389.4" cy="270" r="2.6" fill="#f22"/>
+<circle cx="393.4" cy="270" r="2.6" fill="#f22"/>
+<circle cx="397.4" cy="270" r="2.6" fill="#f22"/>
+<circle cx="401.5" cy="270" r="2.6" fill="#f22"/>
+<circle cx="405.5" cy="270" r="2.6" fill="#f22"/>
+<circle cx="409.6" cy="270" r="2.6" fill="#f22"/>
+<circle cx="413.6" cy="270" r="2.6" fill="#f22"/>
+<circle cx="417.7" cy="270" r="2.6" fill="#f22"/>
+<circle cx="421.7" cy="270" r="2.6" fill="#f22"/>
+<circle cx="425.7" cy="270" r="2.6" fill="#f22"/>
+<circle cx="429.8" cy="270" r="2.6" fill="#f22"/>
+<circle cx="433.8" cy="270" r="2.6" fill="#f22"/>
+<circle cx="437.9" cy="270" r="2.6" fill="#f22"/>
+<circle cx="441.9" cy="270" r="2.6" fill="#f22"/>
+<circle cx="446.0" cy="270" r="2.6" fill="#f22"/>
+<circle cx="450.0" cy="270" r="2.6" fill="#f22"/>
+<circle cx="250" cy="270" r="22" fill="#888"/><text x="250" y="274" font-size="10" text-anchor="middle">Göbek</text>
+<rect x="232" y="208" width="36" height="34" fill="#246"/><text x="250" y="230" font-size="9" fill="#fff" text-anchor="middle">ESP32</text><text x="250" y="240" font-size="8" fill="#fff" text-anchor="middle">+DC-DC</text>
+<rect x="186" y="282" width="28" height="12" fill="#a80"/>
+<rect x="131" y="282" width="28" height="12" fill="#a80"/>
+<rect x="76" y="282" width="28" height="12" fill="#a80"/>
+<rect x="286" y="282" width="28" height="12" fill="#a80"/>
+<rect x="341" y="282" width="28" height="12" fill="#a80"/>
+<rect x="396" y="282" width="28" height="12" fill="#a80"/>
+<text x="150" y="310" font-size="11" fill="#fa0" text-anchor="middle">3× TLC59282</text><text x="350" y="310" font-size="11" fill="#fa0" text-anchor="middle">3× TLC59282</text>
+<text x="150" y="250" fill="#2f2" font-size="13" text-anchor="middle">KOL 1: 48 yeşil</text><text x="350" y="250" fill="#f44" font-size="13" text-anchor="middle">KOL 2: 48 kırmızı</text>
+<text x="250" y="380" fill="#aaa" font-size="12" text-anchor="middle">Hall sensörü: kasada, mıknatıs kolun ucunda (tur başına 1 darbe)</text>
+<text x="250" y="400" fill="#aaa" font-size="12" text-anchor="middle">Slip ring: milin altında, 24 V → rotor</text>
+<text x="250" y="420" fill="#aaa" font-size="12" text-anchor="middle">LED aralığı 6,25 mm × 48 = 300 mm</text>
+<circle cx="750" cy="270" r="210" fill="#000" stroke="#444"/>
+<text x="750" y="175" fill="#2f2" font-size="34" font-weight="bold" text-anchor="middle">▼ GİREN</text>
+<text x="750" y="220" fill="#2f2" font-size="46" font-weight="bold" text-anchor="middle">10 AHMET</text>
+<text x="750" y="310" fill="#f33" font-size="34" font-weight="bold" text-anchor="middle">▲ ÇIKAN</text>
+<text x="750" y="355" fill="#f33" font-size="46" font-weight="bold" text-anchor="middle">7 MEHMET</text>
+<text x="750" y="420" fill="#ff3" font-size="14" text-anchor="middle">Üst üste gelen bölge = sarı</text>
+<text x="750" y="510" fill="#aaa" font-size="12" text-anchor="middle">Her renk 15 kare/sn yenilenir (kol başına 900 dev/dk)</text>
+</svg>
