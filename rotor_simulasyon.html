@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POV Rotor Simülasyonu</title>
+<style>
+body{margin:0;background:#111;color:#ddd;font:14px sans-serif;text-align:center}
+canvas{background:#000;max-width:96vw;height:auto;border-radius:50%}
+.p{max-width:640px;margin:8px auto;padding:0 10px;text-align:left}
+label{display:block;margin:6px 0}input[type=text]{width:46%;background:#222;color:#fff;border:1px solid #555;padding:4px}
+input[type=range]{width:100%}
+</style></head><body>
+<h3>60 cm döner LED ekran: 2 kol (yeşil + kırmızı), 48 LED/kol</h3>
+<canvas id="c" width="640" height="640"></canvas>
+<div class="p">
+<label>Hız: <b id="sv"></b> dev/sn (gerçek sistem 15 dev/sn = 900 dev/dk)
+<input id="spd" type="range" min="0.2" max="15" step="0.1" value="1"></label>
+<label>Yeşil (GİREN): <input id="g1" type="text" value="GİREN"> <input id="g2" type="text" value="10 AHMET"></label>
+<label>Kırmızı (ÇIKAN): <input id="r1" type="text" value="ÇIKAN"> <input id="r2" type="text" value="7 MEHMET"></label>
+<label><input id="showArms" type="checkbox" checked> Kolları göster</label>
+<label><input id="en1" type="checkbox" checked> Yeşil kol açık &nbsp; <input id="en2" type="checkbox" checked> Kırmızı kol açık</label>
+<small>İpucu: hızı düşükken kolların tek tek çizdiğini, 15 dev/sn'de gözün görüntüyü birleştirdiğini (örtüşen yerde sarı) izle.</small>
+</div>
+<script>
+const W=640,C=320,N=48,PITCH=6.25,R0=12,COLS=360;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+function layer(l1,l2,arrow){
+  const o=document.createElement('canvas');o.width=W;o.height=W;const x=o.getContext('2d');
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  x.font='bold 44px sans-serif';x.fillText(arrow+' '+l1,C,arrow==='▼'?C-80:C+20);
+  x.font='bold 58px sans-serif';x.fillText(l2,C,arrow==='▼'?C-20:C+80);
+  return x.getImageData(0,0,W,W).data;
+}
+let gData,rData;
+function rebuild(){gData=layer($('g1').value,$('g2').value,'▼');rData=layer($('r1').value,$('r2').value,'▲');}
+['g1','g2','r1','r2'].forEach(i=>$(i).oninput=rebuild);rebuild();
+const on=(d,x,y)=>{x|=0;y|=0;return x>=0&&y>=0&&x<W&&y<W&&d[(y*W+x)*4+3]>128};
+let ang=0,last=performance.now();
+function frame(t){
+  const dt=Math.min((t-last)/1000,0.05);last=t;
+  const rev=+$('spd').value;$('sv').textContent=rev.toFixed(1);
+  // persistence of vision decay (≈ 0.05 s)
+  ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='rgba(0,0,0,'+(1-Math.exp(-dt/0.05)).toFixed(3)+')';ctx.fillRect(0,0,W,W);
+  const dA=rev*dt*COLS;let steps=Math.max(1,Math.round(dA));
+  ctx.globalCompositeOperation='lighter';
+  for(let s=0;s<steps;s++){
+    ang+=Math.PI*2/COLS*(dA/steps);
+    for(let k=0;k<2;k++){
+      const a=ang+k*Math.PI,ca=Math.cos(a),sa=Math.sin(a);
+      if(!$(k?'en2':'en1').checked)continue;
+      const data=k?rData:gData;
+      for(let i=0;i<N;i++){
+        const r=R0+i*PITCH*(288/(PITCH*47)) ,x=C+ca*r,y=C+sa*r;
+        if(on(data,x,y)){ctx.fillStyle=k?'rgba(255,40,30,0.9)':'rgba(40,255,40,0.9)';
+          ctx.fillRect(x-2.5,y-2.5,5,5);}
+      }
+    }
+  }
+  ctx.globalCompositeOperation='source-over';
+  if($('showArms').checked){
+    for(let k=0;k<2;k++){const a=ang+k*Math.PI;
+      ctx.strokeStyle=k?'#f55':'#5f5';ctx.globalAlpha=.5;ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(C,C);ctx.lineTo(C+Math.cos(a)*300,C+Math.sin(a)*300);ctx.stroke();ctx.globalAlpha=1;}
+    ctx.fillStyle='#888';ctx.beginPath();ctx.arc(C,C,8,0,7);ctx.fill();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>
