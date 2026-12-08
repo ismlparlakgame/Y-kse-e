@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sabit LED Matris Önizleme</title>
+<style>body{margin:0;background:#111;color:#ddd;font:14px sans-serif;text-align:center}
+canvas{background:#000;max-width:96vw;height:auto;border:2px solid #444}
+.p{max-width:640px;margin:8px auto;padding:0 10px;text-align:left}
+input[type=text],select{background:#222;color:#fff;border:1px solid #555;padding:4px}</style></head><body>
+<h3>60 × 80 cm sabit LED matris (üst yarı yeşil GİREN, alt yarı kırmızı ÇIKAN)</h3>
+<canvas id="c" width="600" height="800"></canvas>
+<div class="p">
+<label>LED aralığı: <select id="pitch"><option value="10">10 mm</option><option value="12.5">12,5 mm</option><option value="15" selected>15 mm</option><option value="20">20 mm</option></select></label>
+<div id="info" style="margin:8px 0;color:#fa0"></div>
+<div>Yeşil: <input id="g" type="text" value="10 AHMET"> Kırmızı: <input id="r" type="text" value="7 MEHMET"></div>
+</div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),$=i=>document.getElementById(i);
+const F={A:"01110 10001 10001 11111 10001 10001 10001",E:"11111 10000 10000 11110 10000 10000 11111",H:"10001 10001 10001 11111 10001 10001 10001",M:"10001 11011 10101 10101 10001 10001 10001",T:"11111 00100 00100 00100 00100 00100 00100",
+'0':"01110 10001 10011 10101 11001 10001 01110",'1':"00100 01100 00100 00100 00100 00100 01110",'7':"11111 00001 00010 00100 01000 01000 01000",' ':"00000 00000 00000 00000 00000 00000 00000"};
+const glyph=c=>(F[c]||F[' ']).split(' ');
+function render(){
+  const p=+$('pitch').value,cols=Math.floor(600/p),rowsZ=Math.floor(400/p);
+  x.fillStyle='#000';x.fillRect(0,0,600,800);
+  let lit=0;
+  [[ $('g').value,'#3f3',0],[ $('r').value,'#f33',1]].forEach(([txt,col,z])=>{
+    const s=txt.toUpperCase(),w=s.length*6-1,sc=Math.max(1,Math.floor(cols/w)),sy=Math.max(1,Math.floor((rowsZ-2)/7));
+    const sx=Math.min(sc,sy);const tw=w*sx,th=7*sx;
+    const ox=Math.floor((cols-tw)/2),oy=Math.floor((rowsZ-th)/2);
+    for(let r=0;r<rowsZ;r++)for(let c=0;c<cols;c++){
+      const X=(c+.5)*p,Y=z*400+(r+.5)*p;
+      let on=false;const gx=c-ox,gy=r-oy;
+      if(gx>=0&&gy>=0&&gx<tw&&gy<th){const ci=Math.floor(gx/sx/6),cc=Math.floor(gx/sx)%6;if(cc<5&&ci<s.length)on=glyph(s[ci])[Math.floor(gy/sx)][cc]==='1';}
+      x.fillStyle=on?col:(z?'#2a0808':'#082a08');x.beginPath();x.arc(X,Y,p*0.28,0,7);x.fill();if(on)lit++;
+    }
+  });
+  x.fillStyle='#333';x.fillRect(0,399,600,2);
+  const tot=cols*rowsZ*2;
+  $('info').textContent=`${cols}×${rowsZ} her yarı, toplam ${tot} LED (≈${Math.round(tot*0.7)} TL LED maliyeti), şu an yanan ${lit}`;
+}
+$('pitch').onchange=render;$('g').oninput=render;$('r').oninput=render;render();
+</script></body></html>
